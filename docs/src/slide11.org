@@ -1,0 +1,1127 @@
+#+TITLE: クラスタ分析 
+#+SUBTITLE: 非階層的方法と分析の評価
+#+AUTHOR: 村田 昇
+#+EMAIL: noboru.murata@gmail.com
+#+DATE: 
+#+STARTUP: hidestars content indent
+# Time-stamp: <2026-04-06 14:57:42 mura>
+:QUARTO:
+#+SETUPFILE: _quarto/org/lecture.org
+#+SETUPFILE: course.org
+# C-c C-x C-v でinlineを切り替え
+# <m C-i でlatex block (math env用)
+# C-c '
+:END:
+
+* COMMENT メモ
+[[file:README.org::第11講]]
+  
+
+* Preamble                                                           :ignore:
+#+begin_src R
+  ### 第11講 資料
+#+end_src
+#+include: "preamble.R" src R
+#+begin_content-visible :when-format "pdf"
+#+begin_export latex
+\figfitboth
+\setlength{\figmaxheight}{0.42\textheight}
+\setlength{\figmaxwidth}{0.84\textwidth}
+#+end_export
+#+end_content-visible
+
+
+* 講義の内容
+:PROPERTIES:
+:ID:       1957D10C-281F-41A0-ACE9-1119E2E55796
+:END:
+- 第1回 : クラスタ分析の考え方と階層的方法
+- *第2回 : 非階層的方法と分析の評価*
+
+
+* クラスタ分析の復習
+** クラスタ分析
+- クラスタ分析 (*cluster analysis*) の目的 \\
+  個体の間に隠れている
+  *集まり=クラスタ*
+  を個体間の"距離"にもとづいて発見する方法
+- 個体間の類似度・距離(非類似度)を定義
+  - 同じクラスタに属する個体どうしは似通った性質
+  - 異なるクラスタに属する個体どうしは異なる性質
+- さらなるデータ解析やデータの可視化に利用
+- 教師なし学習の代表的な手法の一つ
+
+** クラスタ分析の考え方
+- 階層的方法
+  - データ点およびクラスタの間に *距離* を定義
+  - 距離に基づいてグループ化
+    - 近いものから順にクラスタを *凝集*
+    - 近いものが同じクラスタに残るように *分割*
+- 非階層的方法
+  - クラスタの数を事前に指定
+  - クラスタの *集まりの良さ* を評価する損失関数を定義
+  - 損失関数を最小化するようにクラスタを形成
+
+** COMMENT 階層的方法における凝集的手続き
+1. データ・クラスタ間の距離を定義する
+   - データ点とデータ点の距離
+   - クラスタとクラスタの距離
+2. データ点およびクラスタ間の距離を求める
+3. 最も近い2つを統合し新たなクラスタを形成する
+4. クラスタ数が1つになるまで2-3の手続きを繰り返す
+
+** COMMENT 階層的方法における凝集的手続き
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+#+begin_columns
+#+attr_quarto: :width "55%"
+#+begin_column
+1. データ・クラスタ間の距離を定義
+   - データ点間の距離
+   - クラスタ間の距離
+2. データ点およびクラスタ間の距離を計算
+3. 最も近い2つを統合し新たなクラスタを形成
+4. クラスタ数が1つになるまで2-3の手続きを繰り返す
+#+end_column
+
+#+attr_quarto: :width "45%"
+#+begin_column
+#+begin_fig-tall
+
+#+begin_src R
+  #| fig-cap: "凝集的手続きの例"
+   library(cluster)
+   js_data <- read.csv("data/japan_social.csv", row.names=1)
+   pref <- read.csv(file="data/prefecture.csv", row.names=1)
+   rownames(js_data) <- pref$jp
+   myPlot <- function(k) {
+     tmpa <- js_data[8:14,]
+     tmpb <- list(c(1,2,3,4,1,6,7),
+  	 c(1,2,3,1,1,6,7),
+  	 c(1,2,2,1,1,6,7),
+  	 c(1,2,2,1,1,6,1),
+  	 c(1,1,1,1,1,6,1),
+  	 c(1,1,1,1,1,1,1))
+     clusplot(x=tmpa,
+       clus=c(1,2,3,4,5,6,7),
+       diss=FALSE,
+       stand=TRUE, lines=0, labels=3, 
+       main=NULL, sub=NULL, cex=1,
+       xlab="", ylab="", axes=FALSE,
+       xlim=c(-2.5,1.5), ylim=c(-1.5,2.2),
+       col.p="blue", col.clus="white", shade=FALSE)
+     box()
+     if(k>0) {
+       for(i in 1:k) {
+  clusplot(x=tmpa,
+  	 clus=tmpb[[i]],
+  	 diss=FALSE,
+  	 stand=TRUE, add=TRUE, span=FALSE,
+  	 lines=0, lwd=2, col.p="blue", col.clus="orange")
+       }
+     }
+   }
+   par(mfrow=c(4,2), mar=rep(0.5,4), family=jp_font)
+   myPlot(0)
+   myPlot(1)
+   myPlot(2)
+   myPlot(3)
+   myPlot(4)
+   myPlot(5)
+   myPlot(6)
+   plot(agnes(scale(js_data[8:14,])), which.plots=2,
+        main="",sub="",xlab="")
+#+end_src
+#+end_fig-tall
+#+end_column
+#+end_columns
+
+** 階層的クラスタリング
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:ID:       41C635C9-2F63-41F1-B272-09A6D04A78B5
+:END:
+#+begin_columns
+#+attr_quarto: :width "55%"
+#+begin_column
+- 凝集的手続き
+  1. データ・クラスタ間の距離を定義
+     - データ点間の距離
+     - クラスタ間の距離
+  2. データ点およびクラスタ間の距離を計算
+  3. 最も近い2つを統合し新たなクラスタを形成
+  4. クラスタ数が1つになるまで2-3の手続きを繰り返す
+#+end_column
+
+#+attr_quarto: :width "45%"
+#+begin_column
+#+begin_fig-tall
+
+#+begin_src R :tangle no
+  #| fig-cap: "凝集的手続きの例"
+  library(cluster)
+  js_data <- bind_cols(
+    read_csv(file="data/japan_social.csv"),
+    read_csv(file="data/prefecture.csv"))
+  myPlot <- function(k) {
+    if(Sys.info()["sysname"]=="Darwin"){par(family = jp_font)}
+    tmpa <- js_data |>
+      slice(8:14) |>
+      select(3:7,jp) |>
+      column_to_rownames(var = "jp")
+    # tmpa <- js_data[8:14,]
+    tmpb <- list(c(1,2,3,4,1,6,7),
+                 c(1,2,3,1,1,6,7),
+                 c(1,2,2,1,1,6,7),
+                 c(1,2,2,1,1,6,1),
+                 c(1,1,1,1,1,6,1),
+                 c(1,1,1,1,1,1,1))
+    clusplot(x=tmpa,
+             clus=c(1,2,3,4,5,6,7),
+             diss=FALSE,
+             stand=TRUE, lines=0, labels=3, 
+             main=NULL, sub=NULL, cex=1.5,
+             xlim=c(-2.5,2.5), ylim=c(-2.5,2.5),
+             xaxt="n", yaxt="n", ann=FALSE,
+             col.p="blue", col.txt="darkgray", col.clus="white", shade=FALSE)
+    if(k>0) {
+      for(i in 1:k) {
+        clusplot(x=tmpa,
+                 clus=tmpb[[i]],
+                 diss=FALSE, cex=0.2,
+                 stand=TRUE, add=TRUE, span=FALSE,
+                 lines=0, lwd=3, col.p="blue", col.clus="orange")
+      }
+    }
+  }
+  if(Sys.info()["sysname"]=="Darwin"){par(family = jp_font)}
+  par(mfrow=c(4,2), mar=rep(0.5,4))
+  for(i in 0:6) myPlot(i)
+  js_data |>
+    slice(8:14) |>
+    select(3:7,jp) |>
+    column_to_rownames(var = "jp") |>
+    scale() |>
+    agnes() |>
+    plot(which.plots=2, main="",sub="",xlab="")
+#+end_src
+#+end_fig-tall
+#+end_column
+#+end_columns
+
+
+* 非階層的方法
+** 非階層的方法の手続き
+- 対象の変数 : \(\boldsymbol{X}=(X_1,X_2,\dotsc,X_{d})^{\mathsf{T}}\) (\(d\)次元)
+- 観測データ : \(n\) 個の個体の組
+  \begin{equation}
+    \{\boldsymbol{x}_{i}\}_{i=1}^{n}
+    =
+    \{(x_{i1},x_{i2},\dotsc,x_{id})^{\mathsf{T}}\}_{i=1}^{n}
+  \end{equation}
+- 個体とクラスタの対応 \(C\) を推定 
+  \begin{equation}
+    C(i)
+    =\text{(個体 \(i\) が属するクラスタ番号)}
+  \end{equation}
+  - 対応 \(C\) の *全体の良さ* を評価する損失関数を設定
+  - 観測データ
+    \(\{\boldsymbol{x}_{i}\}_{i=1}^{n}\)
+    に最適な対応
+    \(\{C(i)\}_{i=1}^{n}\) を決定
+
+** \(k\)-平均法の損失関数
+- クラスタの個数 \(k\) を指定
+- 2つの個体 \(i,i'\) の *近さ=損失* を距離の二乗で評価
+  \begin{equation}
+    \|\boldsymbol{x}_i-\boldsymbol{x}_{i'}\|^2
+    =
+    \sum_{j=1}^{d}(x_{ij}-x_{i'j})^2
+  \end{equation}
+- 損失関数 \(W(C)\) : クラスタ内の平均の近さを評価
+  \begin{equation}
+    W(C)
+    =
+    \sum_{l=1}^k\frac{1}{n_l}\sum_{i:C(i)=l}\sum_{i':C(i')=l}\|\boldsymbol{x}_i-\boldsymbol{x}_{i'}\|^2
+  \end{equation}
+#  - (\(n_l\) はクラスタ \(l\) に属する個体数)
+
+** \(k\)-平均法の性質
+- クラスタ \(l\) に属する個体の平均
+  \begin{equation}
+    \bar{\boldsymbol{x}}_l
+    =
+    \frac{1}{n_l}\sum_{i:C(i)=l}\boldsymbol{x}_i,
+    \quad\text{(\(n_l\) はクラスタ \(l\) に属する個体数)}
+  \end{equation}
+- 損失関数 \(W(C)\) の等価な表現
+  \begin{equation}
+    W(C)
+    =
+    2\sum_{l=1}^k\sum_{i:C(i)=l}\|\boldsymbol{x}_i-\bar{\boldsymbol{x}}_{l}\|^2
+  \end{equation}
+- 最適な対応 \(C\) : クラスタ内変動の総和が最小
+
+
+* 演習                                                               :waseda:
+:PROPERTIES:
+:QUARTO_ATTR: {background-color="#fef4f4"}
+:END:
+# 早稲田大学
+
+** 問題
+- 以下の問に答えなさい
+  - 損失関数 \(W(C)\) の等価な表現を示しなさい
+    \begin{align}
+      W(C)
+      &=
+        \sum_{l=1}^k\frac{1}{n_l}\sum_{i:C(i)=l}\sum_{i':C(i')=l}\|\boldsymbol{x}_i-\boldsymbol{x}_{i'}\|^2\\
+      &=
+        2\sum_{l=1}^k\sum_{i:C(i)=l}\|\boldsymbol{x}_i-\bar{\boldsymbol{x}}_{l}\|^2
+    \end{align}
+  - 以下の\(\hat{\boldsymbol{\mu}}\)を求めなさい
+    \begin{equation}
+      \hat{\boldsymbol{\mu}}
+      =\arg\min_{\mu}
+      \sum_{i:C(i)=l}\|\boldsymbol{x}_i-\boldsymbol{\mu}\|^2
+    \end{equation}
+
+** 解答例                                                             :answer:
+- 対称性に注意して標本平均のまわりで展開
+  \begin{align}
+    &\sum_{l=1}^k\frac{1}{n_l}\sum_{i:C(i)=l}\sum_{i':C(i')=l}
+      \|\boldsymbol{x}_i-\boldsymbol{x}_{i'}\|^2\\
+    &=
+      \sum_{l=1}^k\frac{1}{n_l}\sum_{i:C(i)=l}\sum_{i':C(i')=l}
+      \|\boldsymbol{x}_i-\bar{\boldsymbol{x}}_{l}+\bar{\boldsymbol{x}}_{l}-\boldsymbol{x}_{i'}\|^2\\
+    &=
+      \sum_{l=1}^k\frac{2}{n_l}\sum_{i:C(i)=l}\sum_{i':C(i')=l}
+      \|\boldsymbol{x}_i-\bar{\boldsymbol{x}}_{l}\|^2\\
+    &\quad-
+      \sum_{l=1}^k\frac{2}{n_l}\sum_{i:C(i)=l}\sum_{i':C(i')=l}
+      (\boldsymbol{x}_i-\bar{\boldsymbol{x}}_{l})^{\mathsf{T}}
+      (\boldsymbol{x}_{i'}-\bar{\boldsymbol{x}}_{l})
+  \end{align}
+
+-----
+
+- 中心化したデータの標本平均が0であることを利用
+  \begin{align}
+    &=
+      2\sum_{l=1}^k\sum_{i:C(i)=l}
+      \|\boldsymbol{x}_i-\bar{\boldsymbol{x}}_{l}\|^2\\
+    &\quad-
+      \sum_{l=1}^k\frac{2}{n_l}
+      \sum_{i:C(i)=l}(\boldsymbol{x}_i-\bar{\boldsymbol{x}}_{l})^{\mathsf{T}}
+      \sum_{i':C(i')=l}(\boldsymbol{x}_{i'}-\bar{\boldsymbol{x}}_{l})\\
+    &=
+      2\sum_{l=1}^k\sum_{i:C(i)=l}
+      \|\boldsymbol{x}_i-\bar{\boldsymbol{x}}_{l}\|^2
+  \end{align}
+
+-----
+
+- 以下の不等式が成立
+  \begin{align}
+    \sum_{i:C(i)=l}\|\boldsymbol{x}_{i}-\boldsymbol{\mu}\|^{2}
+    &=
+      \sum_{i:C(i)=l}
+      \|\boldsymbol{x}_{i}-\bar{\boldsymbol{x}}_{l}
+      +
+      \bar{\boldsymbol{x}}_{l}-\boldsymbol{\mu}\|^{2}\\
+    &=
+      \sum_{i:C(i)=l}
+      \|\boldsymbol{x}_{i}-\bar{\boldsymbol{x}}_{l}\|^{2}
+      +
+      \sum_{i:C(i)=l}
+      \|\bar{\boldsymbol{x}}_{l}-\boldsymbol{\mu}\|^{2}\\
+    &\quad+
+      2\sum_{i:C(i)=l}
+      (\boldsymbol{x}_{i}-\bar{\boldsymbol{x}}_{l})^{\mathsf{T}}
+      (\bar{\boldsymbol{x}}_{l}-\boldsymbol{\mu})\\
+    &=
+      \sum_{i:C(i)=l}
+      \|\boldsymbol{x}_{i}-\bar{\boldsymbol{x}}_{l}\|^{2}
+      +
+      n_{l}\|\bar{\boldsymbol{x}}_{l}-\boldsymbol{\mu}\|^{2}\\
+    &\ge
+      \sum_{i:C(i)=l}
+      \|\boldsymbol{x}_{i}-\bar{\boldsymbol{x}}_{l}\|^{2}
+  \end{align}
+
+-----
+
+- 等号の成立の条件より
+  \begin{equation}
+    \hat{\boldsymbol{\mu}}
+    =\arg\min_{\mu}
+    \sum_{i:C(i)=l}\|\boldsymbol{x}_i-\boldsymbol{\mu}\|^2
+    =\bar{\boldsymbol{x}}_{l}
+  \end{equation}
+  クラスタの標本平均を中心とすればよい
+
+
+* 近似的な最適化
+** クラスタ対応の最適化
+- 最適化 : 損失関数 \(W(C)\) を最小とする \(C\) を決定
+- 貪欲な \(C\) の探索
+  - 原理的には全ての値を計算すればよい
+  - 可能な \(C\) の数 : \(k^n\) 通り (有限個のパターン)
+  - サンプル数 \(n\) が小さくない限り実時間での実行は不可能
+- 近似的な \(C\) の探索
+  - いくつかのアルゴリズムが提案されている
+  - 基本的な考え方 : *Lloyd-Forgyのアルゴリズム* \\
+    標本平均と変動の平方和の性質を利用
+    \begin{equation}
+      \bar{\boldsymbol{x}}_l
+      =\arg\min_{\mu}
+      \sum_{i:C(i)=l}\|\boldsymbol{x}_i-\boldsymbol{\mu}\|^2
+      \quad
+      \text{(クラスタ\(l\)の標本平均)}
+    \end{equation}
+
+** Lloyd-Forgyのアルゴリズム
+1. クラスタ中心の初期値 
+   \(\boldsymbol{\mu}_1,\boldsymbol{\mu}_2,\dots,\boldsymbol{\mu}_k\) を与える
+2. 各データの所属クラスタ番号 \(C(i)\) を求める
+   \begin{equation}
+     C(i)
+     =
+     \arg\min_l\|\boldsymbol{x}_i-\boldsymbol{\mu}_l\|
+   \end{equation}
+3. 各クラスタ中心 \(\boldsymbol{\mu}_l\;(l=1,2,\dotsc,k)\) を更新する
+   \begin{equation}
+     \boldsymbol{\mu}_l
+     =
+     \frac{1}{n_l}\sum_{i:C(i)=l}\boldsymbol{x}_i,
+     \quad
+     n_l=|\{\boldsymbol{x}_i|C(i)=l\}|
+   \end{equation}
+   # (\(n_l\) は \(C(i)=l\) となるデータの総数)
+4. 中心が変化しなくなるまで 2,3 を繰り返す
+
+** アルゴリズムの性質
+- 結果は *確率的*
+  - 初期値 \(\boldsymbol{\mu}_1,\boldsymbol{\mu}_2,\dots,\boldsymbol{\mu}_k\) に依存
+  - アルゴリズムの成否は確率的なため，最適解が得られない場合もある
+- 一般には複数の初期値をランダムに試して損失を最小とする解を採用する
+- 平均の代わりにメドイド (medoid; 中心にある観測値) を用いる方法もある
+  \begin{equation}
+    \boldsymbol{x}^{\mathrm{medoid}}_{l}
+    =\arg\min_{\boldsymbol{x}_{i}}
+    \sum_{i':C(i')=l}
+    \|\boldsymbol{x}_{i}-\boldsymbol{x}_{i'}\|^2
+  \end{equation}
+
+** 事例
+:PROPERTIES:
+:ID:       5DF1EC41-AF81-47B0-A847-0EB32710158C
+:END:
+
+*** 関東・関西圏を除く好きなおむすびの具
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R
+  #| include: false
+  om_data <- bind_cols(
+    read_csv(file="data/omusubi.csv"),
+    read_csv(file="data/prefecture.csv"))
+  om_subset <- om_data |>
+    select(ume:etc,jp) |>
+    slice(-c(8:14,24:30)) |>
+    column_to_rownames(var = "jp") |>
+    set_names(c("梅","鮭","昆布","鰹","明太子","鱈子","ツナ","その他")) 
+  n <- nrow(om_subset)
+#+end_src
+#+begin_src R :eval no :exports none
+  om_subset |> View() # 左上ペインに表として表示
+#+end_src
+#+begin_content-visible :when-format "html"
+#+begin_scroll-tall
+#+begin_src R :tangle no
+  #' データの表示(reveal用)
+  om_subset |>
+    mutate(県名 = rownames(om_subset), .before = 1) |>
+    slice_head(n = 15) |> 
+    gt()
+#+end_src
+#+end_scroll-tall
+#+end_content-visible
+#+begin_content-visible :when-format "pdf"
+#+begin_src R :tangle no
+  #' データの表示(latex用)
+  om_subset |>
+    mutate(県名 = rownames(om_subset), .before = 1) |>
+    gt() |>
+    tab_options(table.font.size = 9, table.width = pct(80)) |>
+    as_latex()
+#+end_src
+#+end_content-visible
+
+*** 非階層的クラスタリング
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  jdx <- 1:ncol(om_subset) # jdx <- sample(ncol(om_subset),2)
+  om_pca <- prcomp(om_subset[,jdx])
+
+  if(Sys.info()["sysname"]=="Darwin"){par(family = jp_font)}
+  plot(predict(om_pca),
+       col="blue", pch=19, cex=0.5,
+       xaxt="n", yaxt="n", ann=FALSE)
+  text(transform(predict(om_pca), PC2=PC2+0.5),
+       labels=rownames(om_subset), col="blue", cex=1)
+#+end_src
+
+*** Lloyd-Forgyのアルゴリズム (その1)
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  ## 図示のための関数
+  myPlot <- function(cntr) {
+    dsy <- daisy(rbind(om_subset[,jdx],cntr))
+    clst <- apply(as.matrix(dsy)[1:n,(1:k)+n],
+                  1,
+                  function(x){which.min(x)})
+    plot(predict(om_pca), col=clst, pch=clst, type="n",
+         xaxt="n", yaxt="n", ann=FALSE)
+    text(predict(om_pca), labels=clst, col=clst, cex=1.5)
+    points(predict(om_pca,newdata=cntr), col=1:k, pch=19, cex=2)
+    cntr <- aggregate(. ~ clst,
+                      data=data.frame(om_subset[,jdx],clst),
+                      mean)[,-1]
+    return(cntr)
+  }
+  set.seed(1212)
+  k <- 5
+  idx <- sample(n,k)
+  cntr <- om_subset[idx,jdx]
+  ## 
+  cntr <- myPlot(cntr)
+#+end_src
+
+*** Lloyd-Forgyのアルゴリズム (その2)
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  cntr <- myPlot(cntr)
+#+end_src
+
+*** Lloyd-Forgyのアルゴリズム (その3)
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  cntr <- myPlot(cntr)
+#+end_src
+
+*** Lloyd-Forgyのアルゴリズム (その4)
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  cntr <- myPlot(cntr)
+#+end_src
+
+*** Lloyd-Forgyのアルゴリズム (その5)
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  cntr <- myPlot(cntr)
+#+end_src
+
+*** Lloyd-Forgyのアルゴリズム (その6)
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  cntr <- myPlot(cntr)
+#+end_src
+
+*** クラスタリングの結果
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  if(Sys.info()["sysname"]=="Darwin"){par(family = jp_font)}
+  dsy <- daisy(rbind(om_subset[,jdx],cntr))
+  clst <- apply(as.matrix(dsy)[1:n,(1:k)+n],
+                1,
+                function(x){which.min(x)})
+  plot(predict(om_pca),
+       col="blue", pch=19, cex=0.5,
+       xaxt="n", yaxt="n", ann=FALSE)
+  text(transform(predict(om_pca), PC2=PC2+0.5),
+       labels=rownames(om_subset), col=clst, cex=1)
+#+end_src
+ 
+
+* 実習                                                               :utokyo:
+:PROPERTIES:
+:QUARTO_ATTR: {background-color="#fef4f4"}
+:END:
+# 東京大学
+
+
+* 解析事例                                                             :waseda:
+# 早稲田大学
+
+** 都道府県別の社会生活統計指標
+:PROPERTIES:
+:ID:       4724A63D-8650-4583-8996-DD8E06C7BA77
+:END:
+- データの属性
+   #+begin_example
+   森林面積割合 : 森林面積割合 (%) 2014年
+   農業産出額　 : 就業者１人当たり農業産出額(販売農家）(万円) 2014年
+   人口割合　　 : 全国総人口に占める人口割合 (%) 2015年
+   土地生産性　 : 土地生産性（耕地面積１ヘクタール当たり）(万円) 2014年
+   商品販売額　 : 商業年間商品販売額［卸売業＋小売業］（事業所当たり）(百万円) 2013年
+   #+end_example
+- 平均0，分散1に正規化して解析
+
+-----
+
+- ユークリッド距離 + k-平均法 
+  #+begin_src R
+    #| include: false
+    ### 総務省統計局の統計データによる例
+    library(cluster)
+    library(RColorBrewer)
+    js_data <-
+      read_csv("data/japan_social2.csv",
+               col_types = list(地方区分 = col_factor()))
+
+    ## k-平均法の実行: 
+    set.seed(1234)
+    k <- 7 # 分割数を指定
+    js_km <- js_data |>
+      select(-地方区分) |>
+      column_to_rownames(var = "都道府県名") |>
+      scale() |>
+      kmeans(centers=k, nstart=20)
+  #+end_src
+  #+begin_src R
+    ## 結果の確認 (各クラスター内の県名を表示)
+    for(i in 1:k){
+           cat("=== cluster",i,"===\n")
+           print(js_data[["都道府県名"]][js_km$cluster==i])
+    }
+  #+end_src
+  
+*** ユークリッド距離 + k-平均法
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R
+  #| fig-width: 6
+  js_km |>
+    autoplot(data = js_data,
+             frame = TRUE,
+             frame.type = "convex",
+             label = TRUE,
+             label.repel = TRUE,
+             label.show.legend = FALSE)
+#+end_src
+
+*** ユークリッド距離 + k-メドイド法
+
+#+begin_src R
+  ## k-medoids の実行
+  js_pam <-
+    js_data |>
+    select(-地方区分) |>
+    column_to_rownames(var = "都道府県名") |>
+    scale() |>
+    pam(k=k)
+  ## metric="manhattan", stand=TRUE)
+#+end_src
+#+begin_src R
+  ## 結果の確認 (各クラスター内の県名を表示)
+  for(i in 1:k){
+         cat("=== cluster",i,"===\n")
+         print(js_data[["都道府県名"]][js_pam$clustering==i])
+  }
+#+end_src
+
+*** ユークリッド距離 + k-メドイド法
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R
+  #| fig-width: 6
+  js_pam |>
+    autoplot(# data = js_data,
+             frame = TRUE,
+             frame.type = "convex",
+             label = TRUE,
+             label.repel = TRUE,
+             label.show.legend = FALSE)
+#+end_src
+
+** 都道府県別好きなおむすびの具
+:PROPERTIES:
+:ID:       0EB616B0-E044-4E30-BB4C-602C3A1C135F
+:END:
+- データの属性
+  #+begin_example
+  Q2. おむすびの具では何が一番好きですか？
+     A.梅 B.鮭 C.昆布 D.かつお E.明太子 F.たらこ Ｇ.ツナ H.その他
+  【回答者数】
+   男性	9,702人	    32.0%
+   女性    20,616人	    68.0%
+   総数    30,318人	   100.0%
+  #+end_example
+  - 回答を県別に集計
+- Hellinger距離を利用 \\
+  \(\boldsymbol{p},\boldsymbol{q}\)
+  を確率ベクトルとして
+  定義される確率分布の距離
+  \begin{equation}
+    d_{\mathrm{hel}}(\boldsymbol{p},\boldsymbol{q})
+    =
+    \frac{1}{\sqrt{2}}d_{\mathrm{euc}}(\sqrt{\boldsymbol{p}},\sqrt{\boldsymbol{q}})
+  \end{equation}
+
+-----
+
+- Hellinger距離 + k-メドイド法
+  #+begin_src R
+    #| include: false
+    #' データの読み込み("omusubi.csv"を用いる)
+    om_data <- bind_cols(
+      read_csv(file="data/omusubi.csv"),
+      read_csv(file="data/prefecture.csv"))
+    #' k-medoids の実行
+    k <- 6
+    om_pam <- om_data |>
+      select(ume:etc,jp) |>
+      column_to_rownames(var = "jp") |>
+      sqrt() |> # Hellinger dist. daisy() |> 
+      pam(k = k) # stand=TRUE は不要
+  #+end_src
+  #+begin_src R
+    ## 結果の確認 (各クラスター内の県名を表示)
+    for(i in 1:k){
+      cat("=== cluster",i,"===\n")
+      print(names(which(om_pam$clustering==i)))
+    }
+  #+end_src
+
+*** Hellinger距離 + k-メドイド法
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R
+  #| fig-width: 6
+  om_pam |>
+    autoplot(# data = om_data,
+             frame = TRUE,
+             frame.type = "convex",
+             label = TRUE,
+             label.repel = TRUE,
+             label.family = "BIZUDGothic-Regular",
+             label.show.legend = FALSE)
+#+end_src
+   
+
+* クラスタ構造の評価
+** 階層的方法の評価
+- 評価の対象
+  - データ \(\boldsymbol{x}_i\) と最初に統合されたクラスタ \(C\) の距離
+    \begin{equation}
+      d_i
+      =
+      D({\boldsymbol{x}_i},C)
+    \end{equation}
+  - 最後に統合された2つのクラスタ \(C',C''\) の距離
+    \begin{equation}
+      D
+      =
+      D(C',C'')
+    \end{equation}
+- *凝集係数* (agglomerative coefficient)
+  \begin{equation}
+    AC
+    =
+    \frac{1}{n}\sum_{i=1}^{n}\left(1-\frac{d_i}{D}\right)
+  \end{equation}
+
+** 凝集係数の性質
+- 定義より
+  \begin{equation}
+    0\le AC\le 1
+  \end{equation}
+  - 1に近いほどクラスタ構造が明瞭
+- banner plot: 各 \((1-{d_i}/{D})\) を並べた棒グラフ
+- banner plot の面積比として視覚化 
+
+** 非階層的方法の評価
+- 評価の対象
+  - \(\boldsymbol{x}_i\) を含むクラスタ \(C^1\) と \(\boldsymbol{x}_i\) の距離
+    \begin{equation}
+      d^1_i=D({\boldsymbol{x}_i},C^1\setminus{\boldsymbol{x}_i})
+    \end{equation}
+  - 一番近いクラスタ \(C^2\) と \(\boldsymbol{x}_i\) の距離
+    \begin{equation}
+      d^2_i=D({\boldsymbol{x}_i},C^2)
+    \end{equation}
+- *シルエット係数* (silhouette coefficient)
+  \begin{equation}
+    S_i
+    =
+    \frac{d^2_i-d^1_i}{\max(d^1_i,d^2_i)}
+  \end{equation}
+
+  # #   - データ \(\boldsymbol{x}_i\) が含まれているクラスタ: \(C^1\)
+  # #   - \(C^1\) 以外で \(\boldsymbol{x}_i\) に一番近いクラスタ: \(C^2\)
+  # # - \(\boldsymbol{x}_i\) を除いたクラスタ \(C^1\) とデータ \(\boldsymbol{x}_i\) の距離:
+  # #   # #+begin_export latex
+  # #   \begin{equation}
+  # #	 d^1_i
+  # #	 =
+  # #	 D({\boldsymbol{x}_i},C^1\setminus{\boldsymbol{x}_i})
+  # #   \end{equation}
+  # #   # #+end_export
+  # # - \(C^2\) と \(\boldsymbol{x}_i\) の距離:
+  # #   # #+begin_export latex
+  # #   \begin{equation}
+  # #	 d^2_i
+  # #	 =
+  # #	 D({\boldsymbol{x}_i},C^2)
+  # #   \end{equation}
+  # #   # #+end_export
+
+** シルエット係数の性質
+- 定義より
+  \begin{equation}
+    -1\le S_i\le 1
+  \end{equation}
+  - 1に近いほど適切なクラスタリング
+- 全体の良さを評価するには \(S_i\) の平均を用いる
+- 距離の計算を適切に行えば階層的方法でも利用可
+
+
+* 演習                                                               :waseda:
+:PROPERTIES:
+:QUARTO_ATTR: {background-color="#fef4f4"}
+:END:
+# 早稲田大学
+
+** 問題
+- 以下の問に答えなさい
+  - 群平均法において凝集係数が以下を満たすことを示しなさい
+    \begin{equation}
+      0\le AC\le 1
+    \end{equation}
+  - シルエット係数が以下を満たすことを示しなさい
+    \begin{equation}
+      -1\le S_i\le 1
+    \end{equation}
+
+** 解答例                                                             :answer:
+- 2つのクラスタ\(C_{a},C_{b}\)が最も近いとする
+  \begin{equation}
+       D(C_{c},C_{d})\ge D(C_{a},C_{b}),
+       \quad\forall c,d
+  \end{equation}
+
+-----
+
+- 統合して計算される距離では下が成立
+  \begin{align}
+       D(C_{a}+C_{b}, C_{c})
+       &=
+         \frac{|C_{a}|D(C_{a},C_{c})+|C_{b}|D(C_{b},C_{c})}{|C_{a}|+|C_{b}|}\\
+       &\ge
+         \frac{|C_{a}|D(C_{a},C_{b})+|C_{b}|D(C_{a},C_{b})}{|C_{a}|+|C_{b}|}\\
+       &=D(C_{a},C_{b})
+  \end{align}
+  統合した結果，それより短い距離が現れることはない
+
+-----
+
+- 以上より
+  \begin{equation}
+       0\le d_{i}\le D
+  \end{equation}
+  \begin{equation}
+       0\le 1-\frac{d_i}{D}\le 1
+  \end{equation}
+  よって
+  \begin{equation}
+       0\le AC\le 1
+  \end{equation}
+
+-----
+
+- 非負値の大小関係に注意する
+  \begin{equation}
+       -\max(d^{1}_{i},d^{2}_{i})\le d^{2}_{i}-d^{1}_{i}\le\max(d^{1}_{i},d^{2}_{i})
+  \end{equation}
+  より
+  \begin{equation}
+       -1\le S_i\le 1
+  \end{equation}
+  
+
+* 実習                                                               :utokyo:
+:PROPERTIES:
+:QUARTO_ATTR: {background-color="#fef4f4"}
+:END:
+# 東京大学
+
+
+* 解析事例                                                             :waseda:
+# 早稲田大学
+
+** 都道府県別の社会生活統計指標
+:PROPERTIES:
+:ID:       491B5831-261E-423F-BFCF-E6B0721A90B1
+:END:
+- 凝集係数を用いて階層的方法の距離を検討
+- ユークリッド距離とマンハッタン距離を比較
+  - 正規化は共通 (平均0，絶対偏差1)
+  - クラスタ距離は群平均法
+    
+*** 凝集係数 (ユークリッド距離)
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R
+  #| fig-width: 6
+  js_agnes_euc <-
+    js_data |>
+    select(-地方区分) |>
+    column_to_rownames(var = "都道府県名") |>
+    agnes(metric = "euclidean",
+          stand = TRUE,
+          method = "average")
+  ## if(Sys.info()["sysname"]=="Darwin"){par(family = jp_font)}
+  ## plot(js_agnes_euc, which.plots=1,
+  ##      sub = paste("凝集係数 = ",round(js_agnes_euc$ac, digits = 3)),
+  ##      nmax.lab=50, 
+  ##      max.strlen=5, 
+  ##      cex.axis=0.5,
+  ##      main="")
+  my_bannerplot <- function(object, # agnesの返値
+                            fill = "orange", alpha = 0.6, ...) {
+    p <- tibble(x = object[["height"]],
+                y = length(object[["height"]]):1) |>
+      ggplot() +
+      geom_rect(aes(xmin = x, xmax = max(x),
+                    ymin = y, ymax = y+1), 
+                fill = fill, alpha = alpha) + 
+      scale_y_continuous(breaks = length(object[["order.lab"]]):1,
+                         expand = expansion(add = 0.5),
+                         labels = object[["order.lab"]],
+                         position = "right") +
+      labs(caption = paste("凝集係数(平均) = ",
+                           round(object[["ac"]], digits = 3)))
+    p
+  }
+  my_bannerplot(js_agnes_euc,
+                fill = "red", alpha = 0.6) +
+    theme(axis.text.y = element_text(size = 9))
+#+end_src
+  
+*** デンドログラム (ユークリッド距離)
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R
+  #| fig-width: 6
+  js_agnes_euc |>
+    as.dendrogram() |>
+    ggdendrogram(rotate = TRUE, theme_dendro = FALSE) +
+    labs(title = "Euclid 距離 + 群平均法",
+         x = "県名", y = "距離") +
+    theme(axis.text.y = element_text(size = 9))
+#+end_src
+
+*** 凝集係数 (マンハッタン距離)
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R
+  #| fig-width: 6
+  js_agnes_man <-
+    js_data |>
+    select(-地方区分) |>
+    column_to_rownames(var = "都道府県名") |>
+    agnes(metric = "manhattan",
+          stand = TRUE,
+          method = "average")
+  my_bannerplot(js_agnes_man,
+                fill = "red", alpha = 0.6) +
+    theme(axis.text.y = element_text(size = 9))
+  ## if(Sys.info()["sysname"]=="Darwin"){par(family = jp_font)}
+  ## plot(js_agnes_man, which.plots=1,
+  ##      sub = paste("凝集係数 = ",round(js_agnes_man$ac, digits = 3)),
+  ##      nmax.lab=50, 
+  ##      max.strlen=5, 
+  ##      cex.axis=0.5,
+  ##      main="")
+#+end_src
+  
+*** デンドログラム (マンハッタン距離)
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R
+  #| fig-width: 6
+  js_agnes_man |>
+    as.dendrogram() |>
+    ggdendrogram(rotate = TRUE, theme_dendro = FALSE) +
+    labs(title = "Manhattan 距離 + 群平均法",
+         x = "県名", y = "距離") +
+    theme(axis.text.y = element_text(size = 9))
+#+end_src
+
+*** 都道府県別の社会生活統計指標
+
+- 一部のデータの距離が大きいと凝集係数は大きくなりがち (理由を考えてみよう)
+- 北海道，東京，宮崎，鹿児島を除いて再計算する 
+  #+begin_src R
+    cat("凝集係数 (ユークリッド距離)\n")
+    (js_data |>
+      select(-地方区分) |>
+      slice(-c(1,13,45,46)) |>
+      column_to_rownames(var = "都道府県名") |>
+      agnes(metric = "euclidean",
+            stand = TRUE,
+            method = "average"))$ac |> round(digits = 3)
+    cat("凝集係数 (マンハッタン距離)\n")
+    (js_data |>
+      select(-地方区分) |>
+      slice(-c(1,13,45,46)) |>
+      column_to_rownames(var = "都道府県名") |>
+      agnes(metric = "manhattan",
+            stand = TRUE,
+            method = "average"))$ac |> round(digits = 3)
+  #+end_src
+     
+** 都道府県別好きなおむすびの具
+:PROPERTIES:
+:ID:       930CC123-5CB9-4266-B82D-D0095A28DBF9
+:END:
+- シルエット係数を用いて非階層的方法のクラスタ数を検討
+  - データ距離はHellinger距離
+  - クラスタ距離は群平均法
+- クラスタ数を4-10として比較
+  #+begin_src R
+    ## さまざまなクラスタ数で平均シルエット係数を確認
+    om_data_hel <- om_data |>
+      select(ume:etc,jp) |>
+      column_to_rownames(var = "jp") |>
+      sqrt() # Hellinger dist.用
+    om_sil <- tibble(k = 4:10, sil = NULL)
+    cat("シルエット係数\n")
+    for(i in 1:nrow(om_sil)){
+      k <- om_sil[i,][["k"]]
+      om_sil[i,"sil"] <- round(pam(om_data_hel, k = k)$silinfo$avg.width, digits = 3)
+      cat(om_sil[i,][["sil"]], " (k = ",k,")\n", sep="")
+    }
+  #+end_src
+
+*** シルエット係数の分布 (k=7)
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R
+  #| fig-width: 6
+  om_data_hel |>
+    pam(k = 7) |>
+    silhouette() |>
+    autoplot() +
+    labs(x = "都道府県(クラスタ)", y = NULL,
+         caption= paste("シルエット係数(平均) =",om_sil|>filter(k==7)|>pull(sil)))
+#+end_src
+
+*** シルエット係数の分布 (k=8)
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R
+  #| fig-width: 6
+  om_data_hel |>
+    pam(k = 8) |>
+    silhouette() |>
+    autoplot() +
+    labs(x = "都道府県(クラスタ)", y = NULL,
+         caption= paste("シルエット係数(平均) =",om_sil|>filter(k==8)|>pull(sil)))
+#+end_src
+
+*** シルエット係数の分布 (k=9)
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R
+  #| fig-width: 6
+  om_data_hel |>
+    pam(k = 9) |>
+    silhouette() |>
+    autoplot() +
+    labs(x = "都道府県(クラスタ)", y = NULL,
+         caption= paste("シルエット係数(平均) =",om_sil|>filter(k==9)|>pull(sil)))
+#+end_src
+
+*** 非階層的クラスタリング (k=8)
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R
+  #| fig-width: 6
+  ## k=8が良さそう
+  om_data_hel |>
+    pam(k = 8) |>
+    autoplot(# data = om_data,
+             frame = TRUE,
+             frame.type = "convex",
+             label = TRUE,
+             label.repel = TRUE,
+             label.family = "BIZUDGothic-Regular",
+             label.show.legend = FALSE)
+#+end_src
+
+
+* 次回の予定
+- *第1回 : 時系列の基本モデル*
+- 第2回 : モデルの推定と予測  
+
+
+* Footnotes                                                          :ignore:

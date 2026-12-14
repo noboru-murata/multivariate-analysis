@@ -1,0 +1,1298 @@
+#+TITLE: 時系列解析
+#+SUBTITLE: モデルの推定と予測
+#+AUTHOR: 村田 昇
+#+EMAIL: noboru.murata@gmail.com
+#+DATE: 
+#+STARTUP: hidestars content indent
+# Time-stamp: <2026-04-06 14:58:21 mura>
+:QUARTO:
+#+SETUPFILE: _quarto/org/lecture.org
+#+SETUPFILE: course.org
+# C-c C-x C-v でinlineを切り替え
+# <m C-i でlatex block (math env用)
+# C-c '
+:END:
+
+* COMMENT メモ
+[[file:README.org::第13講]]
+
+
+* Preamble                                                           :ignore:
+#+begin_src R
+  ### 第13講 資料
+#+end_src
+#+include: "preamble.R" src R
+#+begin_src R
+  library(urca)
+  library(patchwork)
+#+end_src
+#+begin_content-visible :when-format "pdf"
+#+begin_export latex
+\figfitboth
+\setlength{\figmaxheight}{0.42\textheight}
+\setlength{\figmaxwidth}{0.84\textwidth}
+#+end_export
+#+end_content-visible
+
+
+* 講義の内容
+:PROPERTIES:
+:ID:       5C729A97-F442-48A4-A49D-CB1782F2F0B6
+:END:
+- 第1回 : 時系列の基本モデル
+- *第2回 : モデルの推定と予測*
+
+
+* 時系列解析の復習
+** 時系列解析とは
+- 時系列データ
+  - 時間軸に沿って観測されたデータ
+  - 観測の順序に意味がある
+  - 異なる時点間での観測データの従属関係が重要
+  - *独立性にもとづく解析は行えない* 
+    - そのままでは大数の法則や中心極限定理は使えない
+- 時系列解析の目的
+  - 時系列データの特徴を効果的に記述すること
+  - 時系列モデルの推定と評価
+
+** 時系列モデルと定常性
+- *確率過程* \\
+  時間を添え字として持つ確率変数列
+  \begin{equation}
+    X_{t},\;t=1,\dotsc,T
+  \end{equation}
+- *弱定常過程* : 以下の性質をもつ確率過程 \(X_t\)
+  - \(X_{t}\)の平均は時点\(t\)によらない
+  - \(X_{t}\)と\(X_{t+h}\)の共分散は時点\(t\)によらず時差\(h\)のみで定まる
+  - 特に\(X_{t}\)の分散は時点\(t\)によらない (\(h=0\)の場合)
+- 多くの場合，弱定常性を考えれば十分なので
+  単に *定常* ということが多い
+- 定常でない確率過程は *非定常* であるという
+
+** ホワイトノイズ
+- 定義 \\
+  平均\(0\)，分散\(\sigma^{2}\)
+  である確率変数の
+  確率分布\(P\)からの
+  独立かつ同分布な確率変数列
+  \begin{equation}
+    X_{t}
+    =
+    \epsilon_{t},
+    \quad
+    \epsilon_{t}
+    \overset{i.i.d.}{\sim} P
+  \end{equation}
+  - 記号 \(\mathrm{WN}(0,\sigma^{2})\) で表記
+  - *定常* な確率過程
+
+** トレンドのあるホワイトノイズ
+- 定義 \\
+  \(\mu,\alpha\) を定数として
+  \begin{equation}
+    X_{t}=\mu+\alpha t+\epsilon_{t},
+    \quad
+    \epsilon_{t}
+    \sim
+    \mathrm{WN}(0,\sigma^2)
+  \end{equation}
+  で定義される確率過程
+  - *非定常* な確率過程
+  - [[color:gray][トレンド項(平均値の変化)は現象に応じて一般化される]]
+
+** ランダムウォーク
+- 定義 \\
+  \(X_0\) を定数もしくは確率変数として
+  \begin{equation}
+    X_{t}=X_{t-1}+\epsilon_{t},
+    \quad
+    \epsilon_{t}
+    \sim
+    \mathrm{WN}(0,\sigma^2)
+  \end{equation}
+  で帰納的に定義される確率過程
+  - 分散が時間とともに増加・記憶のあるモデル
+  - *非定常* な確率過程
+
+** 自己回帰過程
+- 定義 (次数\(p\)のARモデル) \\
+  \(a_1,\dotsc,a_p\)を定数とし，
+  \(X_1,\dotsc,X_p\)が初期値として与えられたとき，
+  \begin{equation}
+    X_{t}=a_1X_{t-1}+\cdots+a_pX_{t-p}+\epsilon_{t},
+    \quad
+    \epsilon_{t}
+    \sim
+    \mathrm{WN}(0,\sigma^2)
+  \end{equation}
+  で帰納的に定義される確率過程
+  - ランダムウォークの一般化
+  - 無限長の記憶のある(忘却しながら記憶する)モデル
+  - *定常にも非定常にもなる*
+
+** 移動平均過程
+- 定義 (次数\(q\) のMAモデル) \\
+  \(b_1,\dotsc,b_q\)を定数とし，
+  \(X_1,\dotsc,X_q\)が初期値として与えられたとき
+  \begin{equation}
+    X_{t}
+    =
+    b_1\epsilon_{t-1}+\cdots+b_q\epsilon_{t-q}+\epsilon_{t},
+    \quad
+    \epsilon_{t}
+    \sim
+    \mathrm{WN}(0,\sigma^2)
+  \end{equation}
+  で定義される確率過程
+  - 有限長の記憶のあるモデル
+  - *定常* な確率過程
+
+** 自己回帰移動平均過程
+- 定義 (次数\((p,q)\)のARMAモデル) \\
+  \(a_1,\dotsc,a_p,b_1,\dotsc,b_q\) を定数とし，
+  \(X_1,\dotsc,X_{\max\{p,q\}}\) が初期値として与えられたとき
+  \begin{align}
+    X_{t}
+    &=
+      a_1X_{t-1}+\cdots+a_pX_{t-p}\\
+    &\quad+
+      b_1\epsilon_{t-1}+\cdots+b_q\epsilon_{t-q}
+      +\epsilon_{t},\\
+    &\quad
+      \epsilon_{t}
+      \sim
+      \mathrm{WN}(0,\sigma^2)
+  \end{align}
+  で帰納的に定まる確率過程
+  - AR・MAモデルの一般化・基本的な時系列モデル
+  - *定常にも非定常にもなる*
+
+** 自己共分散・自己相関
+- 弱定常な確率過程 : \(X_{t},\;t=1,\dotsc,T\)
+  - \(X_{t}\) と \(X_{t+h}\) の共分散は時点\(t\)によらずラグ\(h\)のみで定まる \\
+    *自己共分散* (定常過程の性質よりラグは\(h\ge0\)を考えればよい)
+    \begin{equation}
+      \gamma(h)
+      =
+      \mathrm{Cov}(X_{t},X_{t+h})
+    \end{equation}
+  - \(X_{t}\) と \(X_{t+h}\) の相関も\(t\)によらずラグ\(h\)のみで定まる \\
+    *自己相関*
+    \begin{equation}
+      \rho(h)
+      =\gamma(h)/\gamma(0)
+      =
+      \mathrm{Cov}(X_{t},X_{t+h})/\mathrm{Var}(X_{t})
+    \end{equation}
+- 異なる時点間での観測データの従属関係を要約するための最も基本的な統計量
+
+** 標本自己共分散・標本自己相関
+- 観測データ \(X_1,\dotsc,X_{T}\) からの推定
+  - ラグ\(h\)の自己共分散の推定 : 標本自己共分散
+    \begin{equation}
+      \hat\gamma(h)
+      =
+      \frac{1}{T}\sum_{t=1}^{T-h}(X_{t}-\bar{X})(X_{t+h}-\bar{X})
+    \end{equation}
+    \(\bar{X}=\frac{1}{T}\sum_{t=1}^TX_{t}\) は標本平均
+  - ラグ\(h\)での自己相関の推定 : 標本自己相関
+    \begin{equation}
+      \hat\gamma(h)/\hat\gamma(0)
+      =
+      \frac{\sum_{t=1}^{T-h}(X_{t}-\bar{X})(X_{t+h}-\bar{X})}{\sum_{t=1}^T(X_{t}-\bar{X})^2}
+    \end{equation}
+
+*** 同じモデルに従うAR過程の例
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  #' 時系列の生成
+  set.seed(12345) # 乱数のシード
+  Tmax <- 500 # 時系列の長さ t=1,..,Tmax
+  K <- 4 # 表示する時系列の数 (4つを並べて比較する)
+  ts_ar <- ts(replicate(K, arima.sim(list(ar = c(0.67, 0.26)),
+                                     n = Tmax,
+                                     innov = rnorm(Tmax))))
+  ts_ma <- ts(replicate(K, arima.sim(list(ma = c(0.44, -0.28)),
+                                     n = Tmax,
+                                     innov = rnorm(Tmax))))
+  ts_arma <- ts(replicate(K, arima.sim(list(ar = c(0.8, -0.64),
+                                            ma = c(-0.5)),
+                                     n = Tmax,
+                                     innov = rnorm(Tmax))))
+  ts_arima <- ts(replicate(K, arima.sim(list(order = c(2,1,1),
+                                             ar = c(0.8, -0.64),
+                                             ma = c(-0.5)),
+                                     n = Tmax,
+                                     innov = rnorm(Tmax))))
+  #' AR(2)の描画
+  ts_ar |>
+    as_tsibble() |>
+    autoplot(value, show.legend = FALSE) +
+    labs(title = expression(X[t] == 0.67*X[t-1] + 0.26*X[t-2] + epsilon[t]),
+         x = "Time", y = "Observation")
+#+end_src
+
+*** AR過程の自己相関
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  #' AR(2)モデルの自己相関
+  ts_ar |> as_tsibble() |> ACF(value) |>
+    autoplot() +          # 格子状に並べるには facet を指定する
+    facet_wrap(key ~ .) + # 適宜調整してくれる
+    labs(title = "AR(2)")
+#+end_src
+   
+*** 同じモデルに従うMA過程の例
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  #' MA(2)の描画
+  ts_ma |>
+    as_tsibble() |>
+    autoplot(value, show.legend = FALSE) +
+    labs(title = expression(X[t] == 0.44*epsilon[t-1] - 0.28*epsilon[t-2] + epsilon[t]),
+         x = "Time", y = "Observation")
+#+end_src
+
+*** MA過程の自己相関
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  #' MA(2)モデルの自己相関
+  ts_ma |> as_tsibble() |> ACF(value) |>
+    autoplot() + 
+    facet_wrap(key ~ .) +
+    labs(title = "MA(2)")
+#+end_src
+
+*** 同じモデルに従うARMA過程の例
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  #' ARMA(2,1)の描画
+  ts_arma |>
+    as_tsibble() |>
+    autoplot(value, show.legend = FALSE) +
+    labs(title = expression(X[t] == 0.8*X[t-1] - 0.64*X[t-2] - 0.5*epsilon[t-1] + epsilon[t]),
+         x = "Time", y = "Observation")
+#+end_src
+
+*** ARMA過程の自己相関
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  #' ARMA(2,1)モデルの自己相関
+  ts_arma |> as_tsibble() |> ACF(value) |>
+      autoplot() + 
+      facet_wrap(key ~ .) +
+      labs(title = "ARMA(2,1)")
+#+end_src
+   
+   
+* 実習                                                               :utokyo:
+:PROPERTIES:
+:QUARTO_ATTR: {background-color="#fef4f4"}
+:END:
+# 東京大学
+
+
+* ARモデルの推定
+** 自己共分散・自己相関
+- 平均\(0\)の弱定常な確率過程 : \(X_{t},\;t=1,\dotsc,T\)
+  - \(X_{t}\) と \(X_{t+h}\) の共分散は時点\(t\)によらずラグ\(h\)のみで定まる \\
+    *自己共分散* 
+    \begin{equation}
+      \gamma(h)
+      =
+      \mathrm{Cov}(X_{t},X_{t+h})
+      =
+      \mathbb{E}[X_{t}X_{t+h}]
+    \end{equation}
+  - \(X_{t}\)と\(X_{t+h}\)の相関も\(t\)によらずラグ\(h\)のみで定まる \\
+    *自己相関係数*
+    \begin{equation}
+      \rho(h)
+      =\mathrm{Cov}(X_{t},X_{t+h})/\mathrm{Var}(X_{t})
+      =\gamma(h)/\gamma(0)
+    \end{equation}
+
+** 自己共分散とARモデル
+- AR(p)モデル : 
+  \begin{equation}
+    X_{t}
+    =
+    a_{1}X_{t-1}+a_{2}X_{t-2}+\dotsb+a_{p}X_{t-p}+\epsilon_{t}
+  \end{equation}
+- 係数と自己共分散の関係
+  # ラグ\(h>0\)の自己共分散
+  \begin{align}
+    \gamma(h)
+    &=
+      \mathbb{E}[X_{t}X_{t+h}]\\
+    &=
+      \mathbb{E}[X_{t}(a_{1}X_{t+h-1}+\dotsb+a_{p}X_{t+h-p}+\epsilon_{t+h})]\\
+    &=
+      a_{1}\mathbb{E}[X_{t}X_{t+h-1}]
+      +\dotsb
+      +a_{p}\mathbb{E}[X_{t}X_{t+h-p}]
+      +\mathbb{E}[X_{t}\epsilon_{t+h}]\\
+    &=
+      a_{1}\gamma(h-1)
+      +\dotsb+
+      a_{p}\gamma(h-p)
+  \end{align}
+
+** Yule-Walker方程式
+- \(1\le h\le p\) を考えると以下の関係が成り立つ
+  \begin{equation}
+    \begin{pmatrix}
+      \gamma(1)\\
+      \gamma(2)\\
+      \vdots\\
+      \gamma(p)
+    \end{pmatrix}
+    =
+    \begin{pmatrix}
+      \gamma(0)&\gamma(-1)&\dots&\gamma(-p+1)\\
+      \gamma(1)&\gamma(0)&\dots&\gamma(-p+2)\\
+      \vdots&\vdots&\ddots&\vdots\\
+      \gamma(p-1)&\gamma(p-2)&\dots&\gamma(0)
+    \end{pmatrix}
+    \begin{pmatrix}
+      a_{1}\\
+      a_{2}\\
+      \vdots\\
+      a_{p}
+    \end{pmatrix}
+  \end{equation}
+  - 行列は Toeplitz 行列と呼ばれる
+  - 行列が正則ならばARの係数は一意に求まる
+
+** 偏自己相関
+:PROPERTIES:
+:ID:       F1F5B535-A2CF-487F-8336-BC172FCAAFF9
+:END:
+- AR(p)モデル
+  \begin{equation}
+    X_{t}
+    =
+    a_{1}X_{t-1}+a_{2}X_{t-2}+\dotsb+a_{p}X_{t-p}+\epsilon_{t}
+  \end{equation}
+  - ラグ\(p\)の *偏自己相関係数* \\
+    AR(p)モデルを仮定したときの\(a_{p}\)の推定値
+    (Yule-Walker方程式の解)
+  - ラグ\(p\)の特別な *自己相関係数* \\
+    \(a_{1}=a_{2}=\dotsb=a_{p-1}=0\)のときの\(\rho(p)\) (*特殊なモデルにおける解釈*)
+    \begin{equation}
+      \mathbb{E}[X_{t}X_{t+p}]=a_{p}\mathbb{E}[X_{t}X_{t}]
+      \;\Rightarrow\; \gamma(p)=a_{p}\gamma(0)
+      \;\Rightarrow\; \rho(p)=a_{p}
+    \end{equation}
+
+*** AR過程の偏自己相関
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  #' AR(2)モデルの偏自己相関
+  ts_ar |> as_tsibble() |> PACF(value) |>
+      autoplot() + 
+      facet_wrap(key ~ .) + 
+      labs(title = "AR(2)")
+#+end_src
+
+*** MA過程の偏自己相関
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  #' MA(2)モデルの偏自己相関
+  ts_ma |> as_tsibble() |> PACF(value) |>
+      autoplot() + 
+      facet_wrap(key ~ .) +
+      labs(title = "MA(2)")
+#+end_src
+
+*** ARMA過程の偏自己相関
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  #' ARMA(2,1)モデルの偏自己相関
+  ts_arma |> as_tsibble() |> PACF(value) |>
+      autoplot() + 
+      facet_wrap(key ~ .) +
+      labs(title = "ARMA(2,1)")
+#+end_src
+   
+** モデルの推定に関する補足
+- ARMAモデルの推定方法は主に以下の3つ
+  - Yule-Walker方程式 (AR過程)
+  - 最小二乗
+    - 予測誤差の平方和の最小化
+    - 回帰と同じだが，従属系列のため多重共線性に注意
+  - 最尤推定
+    - WNの分布を仮定して同時尤度関数を設定
+    - 非線形最適化を行う
+- 一般にモデルは近似なので，どの推定が良いかは問題による
+
+** 非定常過程の変換
+- 定常過程とみなせるように変換して分析
+  - 階差の利用
+    \begin{equation}
+      X_{t}=X_{t-1}+\epsilon_{t}
+      \quad\Rightarrow\quad
+      Y_{t}=X_{t}-X_{t-1}=\epsilon_{t}
+    \end{equation}
+    - ランダムウォーク : 階差をとるとホワイトノイズ(定常過程)
+    - *ARIMA過程* : 階差をとるとARMA過程になる確率過程 
+  - 対数変換の利用
+    \begin{equation}
+      X_{t}=(1+\epsilon_{t})X_{t-1}
+      \quad\Rightarrow\quad
+      Y_{t}=\log(X_{t})-\log(X_{t-1})
+      =\log(1+\epsilon_{t})
+      \simeq\epsilon_{t}
+    \end{equation}
+    - 対数変換と階差で微小な比率の変動を抽出
+
+
+* 演習                                                               :waseda:
+:PROPERTIES:
+:QUARTO_ATTR: {background-color="#fef4f4"}
+:END:
+# 早稲田大学
+
+** 問題
+- 以下で定義されるMA(1)について問に答えなさい
+  \begin{equation}
+    X_{t}
+    =
+    b_{1}\epsilon_{t-1}+\epsilon_{t},
+    \quad
+    \epsilon_{t}
+    \sim
+    \mathrm{WN}(0,\sigma^2)
+  \end{equation}
+  - ラグ2までの自己共分散係数を求めなさい
+  - 自己相関係数とパラメタ\(b_{1}\)が満すべき方程式を求めなさい
+
+** 解答例                                                             :answer:
+- 平均0であることに注意して定義通り計算する
+  \begin{align}
+    \gamma(0)
+    &=
+      \mathbb{E}[X_{t}X_{t}]
+      =
+      \mathbb{E}[(b_{1}\epsilon_{t-1}+\epsilon_{t})^{2}]\\
+    &=
+      b_{1}^{2}\mathbb{E}[\epsilon_{t-1}^{2}]
+      +2b_{1}\mathbb{E}[\epsilon_{t-1}\epsilon_{t}]
+      +\mathbb{E}[\epsilon_{t}^{2}]\\
+    &=
+      (b_{1}^{2}+1)\sigma^{2}\\
+    \gamma(1)
+    &=
+      \mathbb{E}[X_{t}X_{t+1}]
+      =
+      \mathbb{E}[(b_{1}\epsilon_{t-1}+\epsilon_{t})(b_{1}\epsilon_{t}+\epsilon_{t+1})]\\
+    &=
+      b_{1}^{2}\mathbb{E}[\epsilon_{t-1}\epsilon_{t}]
+      +b_{1}\mathbb{E}[\epsilon_{t-1}\epsilon_{t+1}]
+      +b_{1}\mathbb{E}[\epsilon_{t}\epsilon_{t}]
+      +\mathbb{E}[\epsilon_{t}\epsilon_{t+1}]\\
+    &=
+      b_{1}\sigma^{2}\\
+    \gamma(2)
+    &=
+      \mathbb{E}[X_{t}X_{t+2}]
+      =
+      \mathbb{E}[(b_{1}\epsilon_{t-1}+\epsilon_{t})(b_{1}\epsilon_{t+1}+\epsilon_{t+2})]\\
+    &=
+      b_{1}^{2}\mathbb{E}[\epsilon_{t-1}\epsilon_{t+1}]
+      +b_{1}\mathbb{E}[\epsilon_{t-1}\epsilon_{t+2}]
+      +b_{1}\mathbb{E}[\epsilon_{t}\epsilon_{t+1}]
+      +\mathbb{E}[\epsilon_{t}\epsilon_{t+2}]\\
+    &=
+      0
+  \end{align}
+
+-----
+
+- ラグ3以降も自己共分散は0となることに注意する
+  \begin{align}
+    \gamma(0)
+    &=
+      (b_{1}^{2}+1)\sigma^{2}\\
+    \gamma(1)
+    &=
+      b_{1}\sigma^{2}
+  \end{align}
+  \(\sigma^{2}\)を消去して以下が得られる
+  \begin{equation}
+    \gamma(1)/\gamma(0)
+    =\frac{b_{1}}{b_{1}^{2}+1}
+    =\rho(1)
+  \end{equation}
+  \begin{equation}
+    \rho(1)b_{1}^{2}-b_{1}+\rho(1)=0
+  \end{equation}
+  \(\rho(1)\)の値によっては解が求められない場合もある
+     
+     
+* 実習                                                               :utokyo:
+:PROPERTIES:
+:QUARTO_ATTR: {background-color="#fef4f4"}
+:END:
+# 東京大学
+
+
+* モデルによる予測
+** ARMAモデルによる予測
+:PROPERTIES:
+:ID:       3D649D96-40B4-463D-9C38-4CD6D35C3E54
+:END:
+- 推定したモデルを用いて\(n\)期先を予測
+  - ARモデル : 観測時点までの観測値を用いて回帰
+  - MAモデル : 観測時点までのホワイトノイズで回帰
+  - ARMAモデル : 上記の複合
+- いずれも \(n\)が大きいと不確定性が増大
+- 階差による変換は累積(階差の逆変換)により推定
+- 推定したノイズの不確定性にもとづき信頼区間を構成
+
+*** ARIMAモデル(階差ありARMA)による予測
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  ap_tsbl <- AirPassengers |> as_tsibble()
+  ap_train <- ap_tsbl |> filter_index(~ "1958-12") # 訓練データ
+  ap_test  <- ap_tsbl |> filter_index("1959-01" ~ .) # 試験データ(2年分)
+  ap_fit <-
+    ap_train |>
+    model(
+      arima = ARIMA(log(value)),
+      ets = ETS(log(value)),
+      )
+  ap_fit |> select(arima) |>
+    forecast(h = nrow(ap_test)) |>
+    autoplot(ap_train) +
+    autolayer(ap_test, value, colour = "purple") +
+    labs(title = "Forecast by SARIMA model",
+         x = "Year", y = "Passengers/1000")
+#+end_src
+
+** 分解モデルによる予測
+- *トレンド* + *季節* + *ランダム* 成分への分解
+  \begin{equation}
+    X_{t}=T_{t}+S_{t}+R_{t}
+  \end{equation}
+  あるいは
+  \begin{equation}
+    X_{t}=T_{t}\times S_{t}\times R_{t}\qquad
+    (\log X_{t}=\log T_{t} + \log S_{t} + \log R_{t})
+  \end{equation}
+  - トレンド成分 : 時間の関数やランダムウォークなどを想定
+  - 季節成分 : 周期的な関数を想定
+  - ランダム成分 : ARMAモデルなどを想定
+- 分解の考え方
+  - ランダム成分 : 適切な幅の移動平均が0
+  - 季節成分 : 1周期の平均が0
+
+** Holt-Winter の方法
+- 指数平滑化を用いた加法的分解モデルによる予測
+  \begin{align}
+    l_{t} &= \alpha (x_{t}-s_{t{-}m}) + (1-\alpha) (l_{t{-}1}+b_{t{-}1})\\
+    b_{t} &= \beta (l_{t}-l_{t{-}1}) + (1-\beta) b_{t{-}1}\\
+    s_{t} &= \gamma (x_{t}-l_{t}) + (1-\gamma) s_{t{-}m}\\
+    \hat{x}_{t{+}h|t} &= l_{t} + b_{t}\times h + s_{t{-}m{+}h}
+  \end{align}
+  - \(l_{t},b_{t}\)は時刻\(t\)における平均と傾きの推定値
+  - \(s_{t}\)は時刻\(t\)における季節成分，\(m\)は季節性の周期
+
+-----
+
+- 時刻\(t,t{-}1\)における推定を平滑化して推定量を構成
+- ETS (error-trend-seasonal) モデルの一つ
+  - 基本的な考え方は乗法的分解に拡張可能
+  - 拡張したのがETSモデルとも言える
+- 状態空間モデルの特殊な場合とも考えられる
+
+*** ETSモデル(exponential smoothing)による予測
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  ap_fit |> select(ets) |>
+    forecast(h = nrow(ap_test)) |>
+    autoplot(ap_train) +
+    autolayer(ap_test, value, colour = "purple") +
+    labs(title = "Forecast by ETS model",
+         x = "Year", y = "Passengers/1000")
+#+end_src
+
+** COMMENT 数値例
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+#+begin_src R :tangle no
+  #| fig-width: 6
+  ## library(forecast)
+  ## library(tidyverse)
+  ## library(ggfortify)
+  ## ## ARMA過程を生成する関数
+  ## myARMA <- function(a, b, epsilon){
+  ##   p <- length(a)
+  ##   q <- length(b)
+  ##   r <- max(p,q)
+  ##   Tmax <- length(epsilon) # 時系列の長さを取得
+  ##   x <- double(Tmax)
+  ##   x[1:r] <- epsilon[1:r]
+  ##   for(t in (r+1):Tmax) {
+  ##     x[t] <- a %*% x[t-1:p] + b %*% epsilon[t-1:q] + epsilon[t]
+  ##   }
+  ##   return(x)
+  ## }
+  ## ## ホワイトノイズの予測
+  ## autoplot(forecast(myARMA(a=c(0),b=c(0),rnorm(180)),h=20),col=2)
+  Tmax <- 180 # 時系列の長さ
+  Hmax <- 20  # 予測系列の長さ
+  foo <-
+    arima.sim(list(order = c(0,0,0)),
+              n = Tmax)
+  bar <-
+    auto.arima(foo)
+  foo |>
+    forecast(h = Hmax, model = bar) |>
+    autoplot(ylab = "Observation")
+  ## arima.sim(list(order = c(0,0,0)),
+  ##           n = Tmax) |>
+  ##   forecast(h = Hmax, model = "Arima") |>
+  ##   autoplot(main = "Forecasts from WN",
+  ##            ylab = "Observation")
+#+end_src
+
+*** ランダムウォークの予測
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R
+  #| fig-width: 6
+  ## ランダムウォークの予測
+  autoplot(forecast(myARMA(a=c(1),b=c(0),rnorm(180)),h=20),col=2)
+#+end_src
+
+*** ARMA 過程の予測
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R
+  #| fig-width: 6
+  ## ARMA 過程の予測
+  autoplot(forecast(myARMA(a=c(0.8, -0.64),b=c(-0.5),rnorm(180)),h=20),col=2)
+#+end_src
+
+
+* 解析事例
+** COVID-19 の感染者数の分析
+- 厚生労働省の COVID-19 のデータ
+  - 陽性者数 (新規・累積)
+  - 重症者数 (推移・性別・年齢別)
+  - 死者数 (推移・性別・年齢別・累積)
+  - 入院治療等を要する者等推移
+  - 集団感染等発生状況
+- 以下の解析で用いるデータ
+  - 日毎の全国・各都道府県の新規陽性者数 (感染者数)
+    [[https://covid19.mhlw.go.jp/public/opendata/newly_confirmed_cases_daily.csv]]
+
+** COMMENT 感染者数の推移
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:ID:       6BF5B848-B937-491B-A6EB-F88AEAC7AB81
+:END:
+#+begin_src R
+  #| fig-width: 6
+  ### 基本的な時系列モデルによる予測
+  ### 厚生労働省のCOVID-19の感染者数データを用いた例
+
+  ## パッケージの読み込み
+  library(forecast)
+  library(tidyverse)
+  library(scales) # 年月日表示
+  library(plotly) 
+  library(zoo)    # 時系列表示
+  library(ggfortify)
+
+  ## データの取得と整理 
+  patients <-
+      read.csv("https://covid19.mhlw.go.jp/public/opendata/newly_confirmed_cases_daily.csv") %>%
+      dplyr::rename(date=1, patients=2) %>% 
+      dplyr::mutate(date=as.Date(date))
+  ## 時系列データ(zooクラス)への変更
+  patients <- with(patients,
+                     zoo(x=patients, order.by=date))
+
+  ## データの視覚化
+  p <-
+      ggplot(data = fortify(patients, melt = TRUE),
+             mapping = aes(x = Index,
+                           y = Value)) +
+      scale_x_date(labels = date_format("%y-%m-%d"), # 年月日表示
+                   breaks = date_breaks("1 month")) + # 週毎
+      theme(axis.text.x = element_text(angle = 90, 
+                                       vjust = 0.5, hjust=1)) +
+      labs(title = "COVID-19 patients in Japan",
+           x = "date",
+           y = "number of patients")
+  ## 棒グラフ
+  print(p + geom_col(fill="skyblue")) # グラフ出力
+#+end_src
+
+** 感染者数の推移
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:ID:       6BF5B848-B937-491B-A6EB-F88AEAC7AB81
+:END:
+#+begin_src R :tangle no
+  #| fig-width: 6
+  ### 基本的な時系列モデルによる予測
+  ### 厚生労働省のCOVID-19の感染者数データを用いた例
+
+  #' データの取得と整理 
+  cp_tbl <-
+      read_csv("https://covid19.mhlw.go.jp/public/opendata/newly_confirmed_cases_daily.csv") |>
+      select(1:2) |>
+      set_names(c("date","patients")) |>
+      mutate(date = as_date(date))
+
+  #' 時系列データ(tsibbleクラス)への変更
+  cp_tsbl <-
+      cp_tbl |>
+      as_tsibble(index = date)
+
+  #' データ(全国・全期間)の表示
+  cp_tsbl |>
+      autoplot(patients, colour = "skyblue") +
+      geom_col(fill = "skyblue") + # 塗り潰しを行う
+      labs(title = "COVID-19 patients in Japan",
+           x = "date",
+           y = "number of patients")
+#+end_src
+
+** 第3波における感染者数の推移
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:ID:       8E4BB386-DA4E-4E9A-8526-2924F22CC03F
+:END:
+#+begin_src R :tangle no
+  #| fig-width: 6
+  #'
+  #' 第3波 (2020/9/15-2021/1/31) に着目する
+  #' 
+  cp_3rd_train <- # 訓練データ
+      cp_tsbl |>
+      filter_index("2020-09-15" ~ "2020-11-30")
+  cp_3rd_test <-  # 試験データ
+      cp_tsbl |>
+      filter_index("2020-12-01" ~ "2021-01-31")
+  #' 第3波の表示
+  bind_rows(cp_3rd_train,cp_3rd_test) |>
+      autoplot(patients, colour = "skyblue") +
+      geom_col(fill = "skyblue") + # 塗り潰しを行う
+      labs(title = "COVID-19 patients in Japan",
+           x = "date",
+           y = "number of patients")
+#+end_src
+
+** 基礎分析 (分析対象 : 2020/9/15-11/30)
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:ID:       475BB63E-C3DE-4893-94BB-32B4BC65B1CF
+:END:
+#+begin_src R :tangle no
+  #| fig-width: 6
+  #' 階差系列の描画
+  cp_3rd_train |>
+      gg_tsdisplay(difference(patients),
+                   plot_type = "partial")
+  #' 7日周期の影響があることがわかる
+#+end_src
+
+*** 時系列 (対数変換+階差)
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  #' 対数変換+階差系列の描画
+  cp_3rd_train |>
+      gg_tsdisplay(difference(log(patients)),
+                   plot_type = "partial")
+  #' やはり7日周期の影響があることがわかる
+#+end_src
+
+*** 時系列 (対数変換+階差+7日階差)
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  #' 7日の周期(季節成分)での階差系列の描画
+  cp_3rd_train |>
+      gg_tsdisplay(difference(difference(log(patients), lag = 7)),
+                   lag_max = 21,
+                   plot_type = "partial")
+  #' 7日の相関は負になっているので，季節階差は取らなくても良さそう
+#+end_src
+
+** ARIMA モデルによる推定
+:PROPERTIES:
+:ID:       12282669-CF83-4E1C-A1F4-C4C72769F467
+:END:
+- 推定された ARIMA モデル
+#+begin_src R :tangle no
+  #' 以下では対数変換した系列に対してARIMAモデルをあてはめる
+  cp_3rd_arima <-
+      cp_3rd_train |>
+      model(ARIMA(log(patients) ~ PDQ(D = 0)))
+  #' 推定結果の検討
+  cp_3rd_arima |> report()
+  ## cp_3rd_arima |> accuracy()
+  ## cp_3rd_arima |> glance()
+#+end_src
+
+*** あてはめ値
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  #' データとあてはめ値を表示
+  cp_3rd_arima |>
+      augment() |>
+      autoplot(patients, colour = "skyblue") +
+      geom_line(aes(y = .fitted), colour = "orange") +
+      labs(title = "Fitted by ARIMA model",
+           x = "date", y = "log(patients)")
+#+end_src
+
+*** 診断プロット
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  #' 残差の診断
+  cp_3rd_arima |> gg_tsresiduals()
+  #' 残差の相関はだいぶ消えているので，そこそこ良いモデルといえそう
+#+end_src
+
+*** 予測値 (60日分，80%信頼区間)
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  #' 後半を予測してみる
+  cp_3rd_arima |> 
+    forecast(h = nrow(cp_3rd_test)) |>
+    autoplot(cp_3rd_train, level = 80) +
+    autolayer(cp_3rd_test, .vars = patients, colour = "red") +
+    labs(title = "Prediction by ARIMA model")
+#+end_src
+
+** COMMENT 分解モデルによる推定
+*** 局所線形構造モデルによる分解
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R
+  #| fig-width: 6
+  ## StructTS による方法
+  est.sts <- StructTS(ltrain)
+  ## 推定されたモデルを表示
+  ## print(est.sts)
+  ## StructTSによる時系列の分解結果
+  autoplot(est.sts)
+#+end_src
+
+*** あてはめ値
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R
+  #| fig-width: 6
+  ## モデルによる当て嵌めの視覚化
+  p <- 
+      ggplot(data = fortify(forecast(est.sts)) %>%
+                 dplyr::mutate(Index=as.Date(Index)),
+             mapping = aes(x = Index,
+                           y = Data),
+             na.rm = TRUE) +
+      geom_line(colour = "skyblue",
+                na.rm = TRUE) +
+      geom_line(mapping = aes(y = Fitted),
+                colour = "orange",
+                na.rm = TRUE) +
+      scale_x_date(labels = date_format("%y-%m-%d"), 
+                   breaks = date_breaks("1 week")) + 
+      theme(axis.text.x = element_text(angle = 90,
+                                       vjust = 0.5, hjust=1)) +
+      labs(title = "Fitted by Local Linear Structure model",
+           x = "date",
+           y = "log(patients)")
+  print(p)
+#+end_src
+
+*** 診断プロット
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R
+  #| fig-width: 6
+  ## 診断プロット
+  tsdiag(est.sts)
+  ## こちらも残差に相関が残っているので，優れたモデルという訳ではない
+#+end_src
+
+*** 予測値 (60日分)
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R
+  #| fig-width: 6
+  ## 12月以降(最大60日)を予測してみる
+  p <- 
+    ggplot(data = fortify(forecast(est.sts,
+                                   h=min(length(test),60))) %>%
+             dplyr::mutate(Index=as.Date(Index)) %>%
+             left_join(fortify(test), by = "Index"), 
+           mapping = aes(x = Index,
+                         y = exp(Data)),
+           na.rm = TRUE) +
+    geom_line(colour = "skyblue",
+              na.rm = TRUE) +
+    geom_line(mapping = aes(y = test),
+              colour = "red",
+              na.rm = TRUE) +
+    geom_line(mapping = aes(y = exp(`Point Forecast`)),
+              colour = "royalblue",
+              na.rm = TRUE) +
+    geom_ribbon(mapping = aes(ymin = exp(`Lo 80`),
+                              ymax = exp(`Hi 80`)),
+                fill = "royalblue", alpha = 0.3,
+                na.rm = TRUE) +
+    ## geom_ribbon(mapping = aes(ymin = exp(`Lo 95`),
+    ##   			ymax = exp(`Hi 95`)),
+    ##   	  fill = "royalblue", alpha = 0.1,
+    ##   	  na.rm = TRUE) +
+    scale_x_date(labels = date_format("%y-%m-%d"), 
+                 breaks = date_breaks("1 week")) + 
+    theme(axis.text.x = element_text(angle = 90,
+                                     vjust = 0.5, hjust=1)) +
+    labs(title = "Prediction by Local Linear Structure model",
+         x = "date",
+         y = "number of patients")
+  print(p)
+#+end_src
+
+** COMMENT 第8波における感染者数の推移
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:ID:       CF34CC7C-19C1-4250-85F1-A84C3BFA5894
+:END:
+#+begin_src R
+  #| fig-width: 6
+  ## 第8波 (2022/10/10-現在)
+  p <-
+    ggplot(data = fortify(window(patients,
+                                 start="2022-10-10"),
+                          melt = TRUE),
+           mapping = aes(x = Index,
+                         y = Value)) +
+    scale_x_date(labels = date_format("%y-%m-%d"), # 年月日表示
+                 breaks = date_breaks("1 week")) + # 週毎
+    theme(axis.text.x = element_text(angle = 90, 
+                                     vjust = 0.5, hjust=1)) +
+    labs(title = "COVID-19 patients in Japan",
+         x = "date",
+         y = "number of patients")
+  ## 棒グラフ
+  print(p + geom_col(fill="skyblue")) # グラフ出力
+#+end_src
+
+** COMMENT ARIMA モデルによる推定 
+:PROPERTIES:
+:ID:       CA50EA98-2F37-47A8-A986-F4F1EF37D56F
+:END:
+- ARIMA モデルのあてはめ
+  - (対象区間 : 2022/11/01-11/30)
+#+begin_src R
+    ## 9月以降の第3波を対象とする
+    train <- window(patients,
+                    start="2022-11-01",
+                    end="2022-11-30")
+  #                  start="2022-10-10",
+  #                  end="2022-11-10")
+    test <- window(patients,
+                   start="2022-12-01")
+  #                 start="2022-11-11")
+    ltrain <- log(train)
+
+    ## 第3波で推定された次数のARIMAモデルを利用
+    est.arima <- forecast::Arima(log(train),c(2,1,2),include.drift=TRUE)
+    ## 推定されたモデルを表示
+    print(est.arima)
+    ## 自動選択だと良いモデルが選択されない
+    ## est.arima <- forecast::auto.arima(ltrain)
+    ## SARIMAモデルを当て嵌める場合は周期を指定する．
+    ## frequency(ltrain) <- 7 # 7日周期の成分を仮定
+    ##  (est.arima7 <- auto.arima(ltrain))
+    ## このデータではモデルの推定はうまくいかない
+#+end_src
+
+*** 診断プロット
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R
+  #| fig-width: 6
+  ## 診断プロット
+  tsdiag(est.arima)
+  ## 残差に相関が残っているので，優れたモデルという訳ではない
+#+end_src
+
+*** あてはめ値
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R
+  #| fig-width: 6
+  ## モデルによる当て嵌めの視覚化
+  p <- 
+    ggplot(data = fortify(est.arima) %>%
+             dplyr::mutate(Index=as.Date(Index)),
+           mapping = aes(x = Index,
+                         y = Data)) +
+    geom_line(colour = "skyblue") +
+    geom_line(mapping = aes(y = Fitted),
+              colour = "orange") +
+    scale_x_date(labels = date_format("%y-%m-%d"), 
+                 breaks = date_breaks("1 week")) + 
+    theme(axis.text.x = element_text(angle = 90,
+                                     vjust = 0.5, hjust=1)) +
+    labs(title = "Fitted by ARIMA model",
+         x = "date",
+         y = "log(patients)")
+  print(p)
+#+end_src
+
+*** 予測値 (2023/01/16まで)
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R
+  #| fig-width: 6
+  ## 12月以降(最大60日)を予測してみる
+  p <- 
+    ggplot(data = fortify(forecast(est.arima,
+                                   h=min(length(test),60))) %>%
+             dplyr::mutate(Index=as.Date(Index)) %>%
+             left_join(fortify(test), by = "Index"), 
+           mapping = aes(x = Index,
+                         y = exp(Data)),
+           na.rm = TRUE) +
+    geom_line(colour = "skyblue",
+              na.rm = TRUE) +
+    geom_line(mapping = aes(y = test),
+              colour = "red",
+              na.rm = TRUE) +
+    geom_line(mapping = aes(y = exp(`Point Forecast`)),
+              colour = "royalblue",
+              na.rm = TRUE) +
+    geom_ribbon(mapping = aes(ymin = exp(`Lo 80`),
+                              ymax = exp(`Hi 80`)),
+                fill = "royalblue", alpha = 0.3,
+                na.rm = TRUE) +
+    ## geom_ribbon(mapping = aes(ymin = exp(`Lo 95`),
+    ##   			ymax = exp(`Hi 95`)),
+    ##   	  fill = "royalblue", alpha = 0.1,
+    ##   	  na.rm = TRUE) +
+    scale_x_date(labels = date_format("%y-%m-%d"), 
+                 breaks = date_breaks("1 week")) + 
+    theme(axis.text.x = element_text(angle = 90,
+                                     vjust = 0.5, hjust=1)) +
+    labs(title = "Prediction by ARIMA model",
+         x = "date",
+         y = "number of patients")
+  print(p)
+#+end_src
+
+** COMMENT 分解モデルによる推定
+- 局所線形構造モデルのあてはめ (対象区間 : 2022/10/10-11/10)
+#+begin_src R
+  ## StructTS による方法
+  est.sts <- StructTS(ltrain)
+  ## 推定されたモデルを表示
+  print(est.sts)
+#+end_src
+
+*** 診断プロット
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R
+  #| fig-width: 6
+  ## 診断プロット
+  tsdiag(est.sts)
+  ## こちらも残差に相関が残っているので，優れたモデルという訳ではない
+#+end_src
+
+*** 時系列の分解結果
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R
+  #| fig-width: 6
+  ## StructTSによる時系列の分解結果
+  autoplot(est.sts)
+#+end_src
+
+*** あてはめ値
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R
+  #| fig-width: 6
+  ## モデルによる当て嵌めの視覚化
+  p <- 
+      ggplot(data = fortify(forecast(est.sts)) %>%
+                 dplyr::mutate(Index=as.Date(Index)),
+             mapping = aes(x = Index,
+                           y = Data),
+             na.rm = TRUE) +
+      geom_line(colour = "skyblue",
+                na.rm = TRUE) +
+      geom_line(mapping = aes(y = Fitted),
+                colour = "orange",
+                na.rm = TRUE) +
+      scale_x_date(labels = date_format("%y-%m-%d"), 
+                   breaks = date_breaks("1 week")) + 
+      theme(axis.text.x = element_text(angle = 90,
+                                       vjust = 0.5, hjust=1)) +
+      labs(title = "Fitted by Local Linear Structure model",
+           x = "date",
+           y = "log(patients)")
+  print(p)
+#+end_src
+
+*** 予測値 (60日分)
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R
+  #| fig-width: 6
+  ## 12月以降(最大60日)を予測してみる
+  p <- 
+    ggplot(data = fortify(forecast(est.sts,
+                                   h=min(length(test),60))) %>%
+             dplyr::mutate(Index=as.Date(Index)) %>%
+             left_join(fortify(test), by = "Index"), 
+           mapping = aes(x = Index,
+                         y = exp(Data)),
+           na.rm = TRUE) +
+    geom_line(colour = "skyblue",
+              na.rm = TRUE) +
+    geom_line(mapping = aes(y = test),
+              colour = "red",
+              na.rm = TRUE) +
+    geom_line(mapping = aes(y = exp(`Point Forecast`)),
+              colour = "royalblue",
+              na.rm = TRUE) +
+    geom_ribbon(mapping = aes(ymin = exp(`Lo 80`),
+                              ymax = exp(`Hi 80`)),
+                fill = "royalblue", alpha = 0.3,
+                na.rm = TRUE) +
+    ## geom_ribbon(mapping = aes(ymin = exp(`Lo 95`),
+    ##   			ymax = exp(`Hi 95`)),
+    ##   	  fill = "royalblue", alpha = 0.1,
+    ##   	  na.rm = TRUE) +
+    scale_x_date(labels = date_format("%y-%m-%d"), 
+                 breaks = date_breaks("1 week")) + 
+    theme(axis.text.x = element_text(angle = 90,
+                                     vjust = 0.5, hjust=1)) +
+    labs(title = "Prediction by Local Linear Structure model",
+         x = "date",
+         y = "number of patients")
+  print(p)
+#+end_src
+  
+** 分析のまとめ
+- 感染者数の推移は非定常なデータ
+- 構造が時不変と考えられる区間を捉えれば
+  - 時系列の適切な変換 (指数的な増大のため対数変換)
+  - 基本的なARMAモデル (階差系列にARMAモデルを適用)
+  の組み合わせである程度の分析は可能
+
+
+* 実習                                                               :utokyo:
+:PROPERTIES:
+:QUARTO_ATTR: {background-color="#fef4f4"}
+:END:
+# 東京大学
+
+
+* COMMENT 次回
+  - 自習 (レポート作成)
+  - 質問などある人は Zoom にて受付 (9:30-10:00)
+   
+
+* Footnotes                                                          :ignore:

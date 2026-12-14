@@ -3,12 +3,12 @@ title: 主成分分析
 subtitle: 評価と視覚化
 author: 村田 昇
 oxq-email: "noboru.murata@gmail.com"
-# lecture — 講義用 revealjs＋pdf (lualatex)＋html (既定の配色: indigo-palette)
+# lecture — 講義用 revealjs＋pdf (lualatex)＋html (既定の配色: palette-indigo)
 # 使い方: org の先頭で  #+SETUPFILE: _quarto/org/lecture.org
 #   (プロジェクトに _quarto と _extensions をシンボリックリンクで置く．ox-quarto/README.org)
 # 配色は大元の org で  #+QUARTO_PALETTE: jade  (indigo (既定) / jade / lavender / mint / amethyst / garnet / dracula)．pdf と html は callout の色だけ配色に合わせる (callout-palette)．
-#   dracula では表紙の title-bg を外し，コードも dracula 配色にする (ox-quarto-ext-palette-rules)．
-# talk.yaml との違い: 表紙に title-bg，節扉は見出しをそのまま出す (section-toc なし)，PDF と html も出せる，pointer (q) は肉球．
+#   dracula ではコードも dracula 配色にする (ox-quarto-ext-palette-rules)．
+# talk.yaml との違い: 節扉は見出しをそのまま出す (section-toc なし)，PDF と html も出せる，pointer (q) は肉球．
 callout-palette: indigo             # pdf と html の callout の色 (lib/callout-colors.lua．#+QUARTO_PALETTE に合わせて書き換わる)
 license: "CC BY-NC"
 csl: _quarto/csl/apa-short.csl      # 文献の書式 (本文は (著者, 年)．一覧は 4 名以上を 2 名 + et al. に．解説文は apa.csl)
@@ -18,13 +18,12 @@ format:
   revealjs: 
     theme:
       - default
-      - _quarto/scss/oerreveal.scss          # structure
-      - _quarto/scss/indigo-palette.scss     # 配色 (#+QUARTO_PALETTE で差し替わる)
-      - _quarto/scss/lecture-deck.scss       # 修飾
-      - _quarto/scss/paw-deck.scss           # pointer (q) を肉球に．丸い点に戻すなら #+QUARTO_DECK: dot (#+QUARTO_DECK の deck はこの後に足される)
+      - _quarto/scss/oer-revealjs.scss       # structure
+      - _quarto/scss/palette-indigo.scss     # 配色 (#+QUARTO_PALETTE で差し替わる)
+      - _quarto/scss/deck-lecture.scss       # 修飾
+      - _quarto/scss/deck-paw.scss           # pointer (q) を肉球に．丸い点に戻すなら #+QUARTO_DECK: dot (#+QUARTO_DECK の deck はこの後に足される)
       - _quarto/scss/parts.scss              # 部品: .muted .kpi .flow-arrow .formulation など
       - _quarto/scss/iframe.scss
-      - _quarto/scss/title-bg.scss
       - _quarto/scss/text-size.scss
     slide-level: 3
     max-scale: 2.0 
@@ -46,14 +45,8 @@ format:
     echo: false
     pdf-engine: lualatex
     papersize: a4                   # 用紙 (Quarto の既定は letter．report / handout も a4)．org から: #+QUARTO_PDF_OPTIONS: papersize:letter
-    include-in-header: 
-      - text: |
-          \usepackage{luatexja-preset}
-          % luatexja-fontspec (TeX Live 2026，2026-09 以降) が regexpatch を読み，後で xpatch を読むと \xpatchcmd が二重定義の誤りになる．
-          % regexpatch は xpatch の命令も持つので，xpatch は読んだことにする (amsthm を読む文書で起きた．NOTES.org)
-          \makeatletter\@ifpackageloaded{regexpatch}{\@ifpackageloaded{xpatch}{}{\expandafter\def\csname ver@xpatch.sty\endcsname{2020/03/25 v0.3a (provided by regexpatch)}}}{}\makeatother
-          \usepackage{mathtools}
-          \mathtoolsset{showonlyrefs,showmanualtags}	    
+    include-in-header:
+      - _quarto/tex/ja-latex.tex          # 和文 (luatexja)・xpatch の回避・mathtools (式の番号)
       - _quarto/tex/fig-scale.tex
       - _quarto/tex/table-center.tex
       - _quarto/tex/callout-title-gothic.tex
@@ -289,6 +282,46 @@ options(ggplot2.discrete.colour = function() scale_colour_material(),
         $X$と$\boldsymbol{a}_{k}$で表せ
 
 
+## 解答例
+
+-   固有値・固有ベクトルの性質を利用する   
+    $X^{\mathsf{T}}X$の
+    固有値・固有ベクトルを
+    $\lambda_{k}, \boldsymbol{a}_{k}$
+    とする．
+    $\boldsymbol{a}=\boldsymbol{a}_{k}$とすれば
+    \begin{align}
+      f(\boldsymbol{a}_{k})
+      &=\boldsymbol{a}_{k}^{\mathsf{T}}X^{\mathsf{T}}X\boldsymbol{a}_{k}\\
+      &=\boldsymbol{a}_{k}^{\mathsf{T}}\lambda_{k}\boldsymbol{a}_{k}
+      &&\text{(固有ベクトル)}\\
+      &=\lambda_{k}
+      &&\text{(単位ベクトル)}
+    \end{align}
+
+---
+
+-   定義に従い計算すればよい(前回の復習)
+    \begin{align}
+      f(\boldsymbol{a}_{k})
+      &=
+        \sum_{i=1}^{n}(\boldsymbol{a}_{k}^{\mathsf{T}}\boldsymbol{x}_i
+        -\boldsymbol{a}_{k}^{\mathsf{T}}\bar{\boldsymbol{x}})^2\\
+      &=
+        \sum_{i=1}^{n}
+        (X\boldsymbol{a}_{k})_{i}^{2}\\
+      &=
+        \sum_{i=1}^{n}
+        (X\boldsymbol{a}_{k})_{i}
+        (X\boldsymbol{a}_{k})_{i}\\
+      &=
+        (\boldsymbol{a}_{k}^{\mathsf{T}}X^{\mathsf{T}})
+        (X\boldsymbol{a}_{k})
+        =
+        \boldsymbol{a}_{k}^{\mathsf{T}}X^{\mathsf{T}}X\boldsymbol{a}_{k}
+    \end{align}
+
+
 # 寄与率
 
 
@@ -440,7 +473,6 @@ js_data |> # 散布図．いくつかの変数は相関強いことがわかる
         strip.text.y = element_text(size = 9),
         axis.text.x = element_text(size = 8),
         axis.text.y = element_text(size = 8))
-
 ```
 
 
@@ -803,6 +835,55 @@ autoplot(js_pca, # バイプロット
         $X'^{\mathsf{T}}X'$の対角成分を求めよ
 
 
+## 解答例
+
+-   標本平均の定義どおりに計算すればよい
+    \begin{align}
+      \frac{1}{n}\sum_{i=1}^{n}x'_{ij}
+      &=
+        \frac{1}{n}\sum_{i=1}^{n}\left(a_{j}(x_{ij}-b_{j})\right)\\
+      &=
+        a_{j}\left(\frac{1}{n}\sum_{i=1}^{n}x_{ij}-b_{j}\right)\\
+      &=0
+    \end{align}
+    したがって
+    \begin{equation}
+      b_{j}
+      =
+      \frac{1}{n}\sum_{i=1}^{n}x_{ij}
+      =\bar{x}_{j}
+      \quad\text{(元の変数の標本平均)}
+    \end{equation}
+
+---
+
+-   不偏分散も同様に計算すればよい
+    \begin{align}
+      \frac{1}{n-1}\sum_{i=1}^{n}(x'_{ij})^{2}
+      &=
+        a_{j}^{2}\frac{1}{n-1}\sum_{i=1}^{n}(x_{ij}-\bar{x}_{j})^{2}\\
+      &=1
+    \end{align}
+    したがって
+    \begin{equation}
+      a_{j}
+      =
+      \left(\frac{1}{n-1}\sum_{i=1}^{n}(x_{ij}-\bar{x}_{j})^{2}\right)^{-1/2}
+      \quad\text{(標準偏差の逆数)}
+    \end{equation}
+
+---
+
+-   不偏分散での標準化であることに注意する
+    \begin{equation}
+      (X'^{\mathsf{T}}X')_{jj}
+      =
+      \sum_{i=1}^{n}(x'_{ij})^{2}
+      =
+      n-1
+    \end{equation}
+
+
 # 主成分負荷量
 
 
@@ -941,6 +1022,69 @@ autoplot(js_pca, # バイプロット
     -   Gram行列$X^{\mathsf{T}}X$の固有値を特異値で表しなさい
     -   行列$X$の主成分負荷量を求めなさい
     -   それぞれの負荷量に対応する主成分得点を求めなさい
+
+
+## 解答例
+
+-   $\Sigma$が対角成分しか持たないことに注意すると
+    以下のように展開される
+    \begin{equation}
+      X
+      =
+      U\Sigma V^{\mathsf{T}}
+      =
+      \sum_{k=1}^{r}\sigma_{k}\boldsymbol{u}_{k}\boldsymbol{v}_{k}^{\mathsf{T}}
+    \end{equation}
+
+---
+
+-   先週の演習問題と特異値分解を比較する
+    \begin{equation}
+      X^{\mathsf{T}}X
+      =
+      V\Sigma^{\mathsf{T}}\Sigma V^{\mathsf{T}}
+      =
+      A^{\mathsf{T}}\Lambda A
+    \end{equation}
+    より
+    \begin{equation}
+      \lambda_{k}
+      =
+      \begin{cases}
+        \sigma_{k}^{2},&k\leq r\\
+        0,&k>r
+      \end{cases}
+    \end{equation}
+
+---
+
+-   転置に気をつけて同様に比較すればよい
+    \begin{equation}
+      A
+      =
+      \begin{pmatrix}
+        \boldsymbol{a}_{1}^{\mathsf{T}}\\
+        \vdots \\
+        \boldsymbol{a}_{p}^{\mathsf{T}}
+      \end{pmatrix}
+    \end{equation}
+    と定義されているので
+    主成分負荷量(固有ベクトル)は行列 $V$ の列ベクトル
+    \begin{equation}
+      \boldsymbol{a}_{k}=\boldsymbol{v}_{k}
+    \end{equation}
+
+---
+
+-   主成分得点の定義どおり計算する
+    \begin{equation}
+      X\boldsymbol{a}_{k}
+      =U\Sigma V^{\mathsf{T}}\boldsymbol{v}_{k}
+      =\sigma_{k}\boldsymbol{u}_{k}
+    \end{equation}
+    
+    -   ただし$k>r$のとき$\sigma_{k}=0$とする
+    -   $V$と$U$は大きさが異なるので注意する
 
 
 # バイプロット

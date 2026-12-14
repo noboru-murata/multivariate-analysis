@@ -4,7 +4,7 @@
 #+EMAIL: noboru.murata@gmail.com
 #+DATE: 
 #+STARTUP: hidestars content indent
-# Time-stamp: <2026-11-13 16:26:39 mura>
+# Time-stamp: <2026-12-14 17:05:22 mura>
 :QUARTO:
 #+SETUPFILE: _quarto/org/lecture.org
 # C-c C-x C-v でinlineを切り替え
@@ -270,7 +270,7 @@
   - 判別関数の良さ(2値判別の難しさ)を測る基準の一つ
 
 
-* COMMENT 演習
+* 演習
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :ID:       A32971B4-FBD3-44BB-AB7D-58558E5A4212
@@ -285,7 +285,7 @@
     \(TP,FP,TN,FN\)およびデータ数\(N\)
     を用いて表せ
 
-** 解答例
+** COMMENT 解答例
 - 最大最小と平均の関係から以下が成り立つ
   \begin{equation}
     \min(\text{再現率},\text{適合率})
@@ -359,7 +359,7 @@
     と呼ばれる評価指標の一つである
 
 
-* COMMENT 解析の事例
+* 解析の事例
 # 早稲田大学
 
 ** データについて
@@ -375,6 +375,7 @@
 *** 温度と湿度による8,9月の線形判別
 :PROPERTIES:
 :QUARTO_ATTR: {.head-center .fig-tall}
+:ID:       7a572281-a6b4-4c54-9737-a3b7e6648c87
 :END:
 
 #+begin_src R
@@ -385,7 +386,7 @@
   da_metrics <- read_csv("data/da_metrics.csv")
   tw_subset  <- tw_data |> 
     filter(month %in% c(8,9)) |> # 8,9月のデータ
-    select(temp, humid, month) |> # 気温・湿度・月を選択
+    dplyr::select(temp, humid, month) |> # 気温・湿度・月を選択
     mutate(month = as_factor(month)) # 月を因子化
   #' 線形判別関数の推定
   tw_formula <- month ~ temp + humid
@@ -414,6 +415,7 @@
 *** 温度と湿度による8,9月の2次判別
 :PROPERTIES:
 :QUARTO_ATTR: {.head-center .fig-tall}
+:ID:       e4b0d839-4690-4820-9a54-a528bafab724
 :END:
 
 #+begin_src R
@@ -609,7 +611,7 @@
 #+end_columns
 
 
-* 実習
+* COMMENT 実習
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :END:
@@ -650,14 +652,14 @@
   - \(k=n\) として上記を実行
 
 
-* 実習
+* COMMENT 実習
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :END:
 # 東京大学
 
 
-* COMMENT 解析の事例
+* 解析の事例
 # 早稲田大学
 
 ** データについて
@@ -696,6 +698,7 @@
 *** 実際のデータの一部
 :PROPERTIES:
 :QUARTO_ATTR: {.head-center .fig-tall}
+:ID:       2c43403f-44a4-4846-9407-d492f77b86c3
 :END:
 
 #+begin_src R
@@ -738,7 +741,7 @@ wq_data |>
 #+begin_src R :tangle no
 #' データの表示(latex用)
 wq_data |>
-  select(1:5,7:9,grade) |>
+  dplyr::select(1:5,7:9,grade) |>
   slice(1:15) |>
   gt(caption = "Wine Quality Data Set の一部") |> 
   tab_options(table.font.size = 10,
@@ -870,9 +873,9 @@ wq_data |>
 #+end_column
 #+end_columns
 
+
 * 次回の予定
 - *第1回 : クラスタ分析の考え方と階層的方法*
 - 第2回 : 非階層的方法と分析の評価
 
 
-* Footnotes

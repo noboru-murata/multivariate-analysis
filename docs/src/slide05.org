@@ -7,6 +7,7 @@
 # Time-stamp: <2026-11-09 16:14:01 mura>
 :QUARTO:
 #+SETUPFILE: _quarto/org/lecture.org
+#+SETUPFILE: course.org
 # C-c C-x C-v でinlineを切り替え
 # <m C-i でlatex block (math env用)
 # C-c '
@@ -535,7 +536,7 @@
   - \(\hat{y}\) と \(y\) は独立な正規分布に従うことに注意
 
 
-* 演習
+* 演習                                                               :waseda:
 :PROPERTIES:
 :reveal_background: #fef4f4
 :END:
@@ -548,7 +549,7 @@
   以下の問に答えよ
   - 予測値 \(\hat{y}\) の平均を求めよ
   - 予測値 \(\hat{y}\) の分散を求めよ
-** COMMENT 解答例
+** 解答例                                                             :answer:
 :PROPERTIES:
 :reveal_background: #fef4f4
 :END:
@@ -640,7 +641,7 @@
   #   - 確率 \(\alpha\) で最適な予測値 \(\tilde{y}\) が入ることが期待される区間
 
 
-* 演習
+* 演習                                                               :waseda:
 :PROPERTIES:
 :reveal_background: #fef4f4
 :END:
@@ -654,7 +655,7 @@
     \end{equation}
   - 観測値と予測値の差 \(y-\hat{y}\) の平均と分散を求めよ
 
-** COMMENT 解答例
+** 解答例                                                             :answer:
 - \(C_{\alpha}\) の定義にもとづいて計算すればよい
   \begin{align}
     \alpha
@@ -762,13 +763,13 @@
 
 
 
-* COMMENT 実習
+* 実習                                                               :utokyo:
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :END:
 # 東京大学
 
-* COMMENT 実習
+* 実習                                                               :utokyo:
 :PROPERTIES:
 :reveal_background: #fef4f4
 :END:
@@ -897,7 +898,7 @@
     tw_train <- tw_data |> filter(month == 8) # 単一の数字と比較
     tw_test  <- tw_data |> filter(month %in% c(9,10)) # 集合と比較
   #+end_src
-** COMMENT 解答例  
+** 解答例                                                             :answer:
 #+begin_src R :exports none
   #' ---------------------------------------------------------------------------
   #' @practice 回帰式を用いた予測
@@ -1032,7 +1033,7 @@
 - [[./code/06-model.r][06-model.r]] を確認してみよう
 
 
-* 解析の事例
+* 解析の事例                                                            :waseda:
 # 早稲田大学
 ** 信頼区間と予測区間
 :PROPERTIES:
@@ -1222,7 +1223,7 @@
     - AB型 : (0,0,0)
 
 
-* 解析の事例
+* 解析の事例                                                            :waseda:
 # 早稲田大学
 ** 非線形変換による線形化
 :PROPERTIES:
@@ -1688,13 +1689,13 @@
 
     
 
-* COMMENT 実習
+* 実習                                                               :utokyo:
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :END:
 # 東京大学
 
-* COMMENT 実習
+* 実習                                                               :utokyo:
 :PROPERTIES:
 :reveal_background: #fef4f4
 :END:
@@ -1756,7 +1757,7 @@
   - 上記に月をカテゴリカル変数として加えたモデル
      
     (月毎の気温の差を考慮する)
-** COMMENT 解答例
+** 解答例                                                             :answer:
 #+begin_src R :exports none
   #' ---------------------------------------------------------------------------
   #' @practice 交互作用と非線形を含むモデルとカテゴリカル変数の扱い
@@ -1814,7 +1815,7 @@
    - [[./code/06-dummy.r][06-dummy.r]] を確認してみよう
 
 
-* COMMENT 補足
+* 補足                                                               :utokyo:
 # 東京大学
 ** R : モデルの探索
 :PROPERTIES:
@@ -1889,4 +1890,4 @@
 - 第2回: 分析の評価と視覚化
   
 
-* Footnotes
+* Footnotes                                                          :ignore:

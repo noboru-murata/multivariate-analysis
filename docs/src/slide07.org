@@ -4,9 +4,10 @@
 #+EMAIL: noboru.murata@gmail.com
 #+DATE: 
 #+STARTUP: hidestars content indent
-# Time-stamp: <2026-11-09 15:41:44 mura>
+# Time-stamp: <2026-12-01 08:42:35 mura>
 :QUARTO:
 #+SETUPFILE: _quarto/org/lecture.org
+#+SETUPFILE: course.org
 # C-c C-x C-v でinlineを切り替え
 # <m C-i でlatex block (math env用)
 # C-c '
@@ -135,7 +136,7 @@
   に対応する固有ベクトル \(\boldsymbol{a}_k\)
 
 
-* 演習
+* 演習                                                               :waseda:
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :END:
@@ -161,7 +162,7 @@
     を
     \(X\)と\(\boldsymbol{a}_{k}\)で表せ
     
-** COMMENT 解答例
+** 解答例                                                             :answer:
 - 固有値・固有ベクトルの性質を利用する \\
   \(X^{\mathsf{T}}X\)の
   固有値・固有ベクトルを
@@ -264,14 +265,14 @@
 #  - 第1から第 \(k\) までの寄与率の総和
 
 
-* COMMENT 実習
+* 実習                                                               :utokyo:
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :END:
 # 東京大学
 
 
-* 解析の事例
+* 解析の事例                                                            :waseda:
 # 早稲田大学
 
 ** データセットについて
@@ -768,7 +769,7 @@
 #+end_src
 
 
-* 演習
+* 演習                                                               :waseda:
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :END:
@@ -802,7 +803,7 @@
     と書くとき，
     \(X'^{\mathsf{T}}X'\)の対角成分を求めよ
     
-** COMMENT 解答例
+** 解答例                                                             :answer:
 - 標本平均の定義どおりに計算すればよい
   \begin{align}
     \frac{1}{n}\sum_{i=1}^{n}x'_{ij}
@@ -980,7 +981,7 @@
   \end{equation}
 
 
-* 演習
+* 演習                                                               :waseda:
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :END:
@@ -997,7 +998,7 @@
   - 行列\(X\)の主成分負荷量を求めなさい
   - それぞれの負荷量に対応する主成分得点を求めなさい
 
-** COMMENT 解答例
+** 解答例                                                             :answer:
 - \(\Sigma\)が対角成分しか持たないことに注意すると
   以下のように展開される
   \begin{equation}
@@ -1059,7 +1060,7 @@
 
 
 * バイプロット
-** COMMENT 特異値と固有値の関係
+** 特異値と固有値の関係                                                      :utokyo:
 # 東京大学
 - 行列 \(V\) の第 \(k\) 列ベクトル \(\boldsymbol{v}_{k}\)
 - 特異値の平方
@@ -1127,14 +1128,14 @@
 - \(X\) の変動を最大限保持する近似は \(k=1,l=2\)
 
 
-* COMMENT 実習
+* 実習                                                               :utokyo:
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :END:
 # 東京大学
 
 
-* 解析の事例
+* 解析の事例                                                            :waseda:
 # 早稲田大学
 
 ** バイプロット

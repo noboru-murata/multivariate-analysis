@@ -1,0 +1,921 @@
+---
+title: 判別分析
+subtitle: 分析の評価
+author: 村田 昇
+oxq-email: "noboru.murata@gmail.com"
+# lecture — 講義用 revealjs＋pdf (lualatex)＋html (既定の配色: palette-indigo)
+# 使い方: org の先頭で  #+SETUPFILE: _quarto/org/lecture.org
+#   (プロジェクトに _quarto と _extensions をシンボリックリンクで置く．ox-quarto/README.org)
+# 配色は大元の org で  #+QUARTO_PALETTE: jade  (indigo (既定) / jade / lavender / mint / amethyst / garnet / dracula)．pdf と html は callout の色だけ配色に合わせる (callout-palette)．
+#   dracula ではコードも dracula 配色にする (ox-quarto-ext-palette-rules)．
+# talk.yaml との違い: 節扉は見出しをそのまま出す (section-toc なし)，PDF と html も出せる，pointer (q) は肉球．
+# 教室で映す版 (chalkboard とペン，解答あり) は --metadata-file _quarto/yaml/live.yaml で組む (_quarto/mk/live.mk)．この yaml のままなら配付版 (1 本の html)．
+callout-palette: indigo             # pdf と html の callout の色 (lib/callout-colors.lua．#+QUARTO_PALETTE に合わせて書き換わる)
+# 定理の類 (#+begin_theorem :id "thm-…" など) と証明の見出しの語 (ほかの見出しの語は Quarto の既定のまま)
+language:
+  crossref-thm-title: 定理
+  crossref-thm-prefix: 定理
+  crossref-lem-title: 補題
+  crossref-lem-prefix: 補題
+  crossref-cor-title: 系
+  crossref-cor-prefix: 系
+  crossref-prp-title: 命題
+  crossref-prp-prefix: 命題
+  crossref-def-title: 定義
+  crossref-def-prefix: 定義
+  crossref-exm-title: 例
+  crossref-exm-prefix: 例
+  crossref-cnj-title: 予想
+  crossref-cnj-prefix: 予想
+  crossref-exr-title: 演習
+  crossref-exr-prefix: 演習
+  crossref-sol-title: 解
+  crossref-sol-prefix: 解
+  crossref-rem-title: 注意
+  crossref-rem-prefix: 注意
+  crossref-alg-title: アルゴリズム
+  crossref-alg-prefix: アルゴリズム
+  environment-proof-title: 証明      # #+begin_proof (番号なし)
+  environment-remark-title: 注意     # #+begin_remark
+  environment-solution-title: 解     # #+begin_solution
+license: "CC BY-NC"
+csl: _quarto/csl/apa-short.csl      # 文献の書式 (本文は (著者, 年)．一覧は 4 名以上を 2 名 + et al. に．解説文は apa.csl)
+link-citations: true
+cite-aside-max: 2                   # 引用が 3 件以上のスライドでは書誌を脚注欄に出さない (lib/cite-aside.lua)
+format:
+  revealjs: 
+    theme:
+      - default
+      - _quarto/scss/oer-revealjs.scss       # structure
+      - _quarto/scss/palette-indigo.scss     # 配色 (#+QUARTO_PALETTE で差し替わる)
+      - _quarto/scss/deck-lecture.scss       # 修飾
+      - _quarto/scss/deck-paw.scss           # pointer (q) を肉球に．丸い点に戻すなら #+QUARTO_DECK: dot (#+QUARTO_DECK の deck はこの後に足される)
+      - _quarto/scss/parts.scss              # 部品: .muted .kpi .flow-arrow .formulation など
+      - _quarto/scss/iframe.scss
+      - _quarto/scss/text-size.scss
+    slide-level: 3
+    max-scale: 2.0 
+    embed-resources: true
+    include-in-header:
+      - _quarto/lib/mathjax-fix.html
+      - _quarto/lib/math-fit.html       # 箱の幅を超える別行の数式を，その式だけ縮めて収める
+      - _quarto/lib/pixel-snap.html     # スライドの位置を整数ピクセルに (Safari のぼやけ対策)
+      - _quarto/lib/slide-number-arrows.html  # 頁番号を矢印の箱の中へ (Safari でも矢印の真ん中に)
+    center: true
+    controls: true
+    controls-layout: bottom-right
+    controls-back-arrows: visible
+    controls-tutorial: true
+    navigation-mode: vertical
+    auto-stretch: false
+    slide-number: c/t                  # 右下に「頁/総頁」(talk と同じ)
+  pdf:
+    keep-tex: true
+    echo: false
+    pdf-engine: lualatex
+    papersize: a4                   # 用紙 (Quarto の既定は letter．report / handout も a4)．org から: #+QUARTO_PDF_OPTIONS: papersize:letter
+    include-in-header:
+      - _quarto/tex/ja-latex.tex          # 和文 (luatexja)・xpatch の回避・mathtools (式の番号)
+      - _quarto/tex/theorem-number.tex    # 定理の類の番号を通し番号に (定理 1．html などと同じ)
+      - _quarto/tex/fig-scale.tex
+      - _quarto/tex/table-center.tex
+      - _quarto/tex/callout-title-gothic.tex
+      - _quarto/tex/gt-table-tight.tex
+  html: 
+    self-contained: false
+    grid: 
+      margin-width: 350px
+    code-fold: true
+revealjs-plugins:
+  - pointer
+pointer:
+  color: "rgba(255, 0, 0, 0.4)"
+  pointerSize: 120
+  alwaysVisible: false
+knitr:
+  opts_chunk:
+    fig.align: center
+execute:
+  warning: false
+  message: false
+  fig-height: 5
+  fig-width: 5
+filters:                          # 節扉は見出しをそのまま出す (section-toc は使わない)
+  - _quarto/lib/no-hrule.lua
+  - _quarto/lib/fig-text.lua      # #+begin_fig-text: 左に図・右に説明の頁 (スライドだけ)
+  - _quarto/lib/iframe.lua
+  - _quarto/lib/cite-aside.lua    # 各スライドで引用した文献の書誌を脚注欄に出す (revealjs のみ)
+  - _quarto/lib/ack.lua           # 謝辞の頁の人の一覧 (::: people) を写真・名前・所属の組に
+  - _quarto/lib/text-size.lua   # .text-NN / .math-NN を PDF でも効かせる
+  - _quarto/lib/slide-notes.lua # 発表者ノートを pdf / html では枠で囲む (slide-notes)
+  - _quarto/lib/title-qr.lua    # 表紙の右下の QR コード (revealjs のみ．org の #+QUARTO_QR)
+  - _quarto/lib/pin.lua           # .pin-top / .pin-bottom: absolute の要素をキャンバスの端に固定 (title-qr の後に)
+  - _quarto/lib/text-center.lua   # #+begin_center (::: {.text-center}) を html / pdf / typst で中央寄せに
+  - _quarto/lib/callout-colors.lua # callout を palette の役割の色に (pdf / html．revealjs は scss)
+  - at: post-quarto                 # スライドで定理の類を callout の箱に (定理 important，定義 note，例 tip，注意 warning．証明は箱なし)
+    path: _quarto/lib/theorem-callout.lua
+slide-notes-default: box          # 発表者ノート (::: notes) を pdf / html でどう出すか: box / margin / hide / plain (lib/slide-notes.lua．org では #+QUARTO_OPTIONS: slide-notes:margin)
+
+---
+
+
+
+```{r}
+### 第9講 資料
+```
+
+```{r}
+library(conflicted)
+conflicts_prefer(
+    dplyr::filter(),
+    dplyr::select(),
+    dplyr::lag(),
+    )
+library(tidyverse)
+library(ggfortify)     # 分析結果の視覚化にggplotを利用するためのパッケージ
+library(GGally)
+library(ggrepel)
+library(gt)            # 表を作成するためのパッケージ
+library(gtsummary)
+library(broom)
+library(broom.helpers) # gtsummary のいくつかの関数で利用(インストールされていれば不要)
+library(MASS)          # パッケージ MASS に含まれる判別分析のための関数を利用
+library(cluster)       # クラスタ分析のためのパッケージ
+library(ggdendro)      # ggplot でデンドログラムを描くためのパッケージ
+library(tsibble)       # 時系列を扱うためのパッケージ
+library(feasts)        # ggplotで時系列を扱うための拡張パッケージ
+library(fable)         # 時系列関連
+library(ggtime)        # 時系列関連
+#' 日本語表示の設定
+#' 出力形式に応じた作図デバイス
+if (knitr::is_latex_output()) knitr::opts_chunk$set(dev = "cairo_pdf")
+
+#' 日本語表示の設定
+if (Sys.info()["sysname"] == "Darwin") {
+    jp_font <- if (knitr::is_latex_output()) {
+                   "Hiragino Maru Gothic ProN"   # cairo は fontconfig 経由なのでファミリ名
+               } else {
+                   "HiraMaruProN-W4"             # quartz/AGG は PostScript 名
+               }
+    theme_update(text = element_text(family = jp_font))
+    update_geom_defaults("text", list(family = theme_get()$text$family))
+    update_geom_defaults("label", list(family = theme_get()$text$family))
+    update_geom_defaults("text_repel", list(family = theme_get()$text$family))
+    update_geom_defaults("label_repel", list(family = theme_get()$text$family))
+} else {
+    jp_font <- NULL
+}
+#' 色の設定
+library(see)
+options(ggplot2.discrete.colour = function() scale_colour_material(),
+        ggplot2.discrete.fill = function() scale_fill_material())
+```
+
+```{r}
+library(tidymodels)
+```
+
+::: {.content-visible when-format="pdf"}
+```{=latex}
+\figfitboth
+\setlength{\figmaxheight}{0.42\textheight}
+\setlength{\figmaxwidth}{0.84\textwidth}
+```
+:::
+
+
+# 講義の内容
+
+-   第1回 : 判別分析の考え方
+-   **第2回 : 分析の評価**
+
+
+# 判別分析の復習
+
+
+## 判別分析
+
+-   個体の特徴量から
+    その個体の属するクラスを予測する関係式を構成
+-   **事前確率** : $\pi_k=P(Y=k)$ (prior probability)
+    -   $X=\boldsymbol{x}$ が与えられる前に予測されるクラス
+-   **事後確率** : $p_k(\boldsymbol{x})$ (posterior probability)
+    -   $X=\boldsymbol{x}$ が与えられた後に予測されるクラス
+        \begin{equation}
+          p_k(\boldsymbol{x})=P(Y=k|X=\boldsymbol{x})
+        \end{equation}
+    -   所属する確率が最も高いクラスに個体を分類
+
+
+## 判別関数
+
+-   判別の手続き
+    -   説明変数 $X=\boldsymbol{x}$ の取得
+    -   事後確率 $p_k(\boldsymbol{x})$ の計算
+    -   事後確率最大のクラスにデータを分類
+-   **判別関数** : $\delta_k(\boldsymbol{x})$ ($k=1,\dots,K$)
+    \begin{equation}
+      p_k(\boldsymbol{x}) 
+      < 
+      p_l(\boldsymbol{x})
+      \Leftrightarrow
+      \delta_k(\boldsymbol{x})
+      <
+      \delta_l(\boldsymbol{x})
+    \end{equation}
+    事後確率の順序を保存する計算しやすい関数
+-   判別関数 $\delta_k(\boldsymbol{x})$ を最大化するようなクラス $k$ に分類
+
+
+## 線形判別
+
+-   $f_k(\boldsymbol{x})$ の仮定
+    -   $q$ 変量正規分布の密度関数
+    -   平均ベクトル $\boldsymbol{\mu}_k$ : クラスごとに異なる
+    -   共分散行列 $\Sigma$ : **すべてのクラスで共通**
+        \begin{equation}
+          f_k(\boldsymbol{x})
+          =
+          \frac{1}{(2\pi)^{q/2}\sqrt{\det\Sigma}}
+          \exp\left(-\frac{1}{2}(\boldsymbol{x}-\boldsymbol{\mu}_k)^{\mathsf{T}}
+            \Sigma^{-1}(\boldsymbol{x}-\boldsymbol{\mu}_k)\right)
+        \end{equation}
+-   線形判別関数 : $\boldsymbol{x}$ の1次式
+    
+    \begin{equation}
+      \delta_k(\boldsymbol{x})
+      =
+      \boldsymbol{x}^{\mathsf{T}}\Sigma^{-1}\boldsymbol{\mu}_k
+      -\frac{1}{2}\boldsymbol{\mu}_k^{\mathsf{T}}\Sigma^{-1}\boldsymbol{\mu}_k
+      +\log\pi_k
+    \end{equation}
+
+
+## 2次判別
+
+-   $f_k(\boldsymbol{x})$ の仮定
+    -   $q$ 変量正規分布の密度関数
+    -   平均ベクトル $\boldsymbol{\mu}_k$ : クラスごとに異なる
+    -   共分散行列 $\Sigma_k$ : **クラスごとに異なる**
+        \begin{equation}
+          f_k(\boldsymbol{x})
+          =
+          \frac{1}{(2\pi)^{q/2}\sqrt{\det\Sigma_k}}
+          \exp\left(-\frac{1}{2}(\boldsymbol{x}-\boldsymbol{\mu}_k)^{\mathsf{T}}
+            \Sigma_k^{-1}(\boldsymbol{x}-\boldsymbol{\mu}_k)\right)
+        \end{equation}
+-   2次判別関数 : $\boldsymbol{x}$ の2次式
+    \begin{equation}
+      \delta_k(\boldsymbol{x})
+      =
+      -\frac{1}{2}\log\det\Sigma_k
+      -\frac{1}{2}(\boldsymbol{x}-\boldsymbol{\mu}_k)^{\mathsf{T}}
+      \Sigma_k^{-1}(\boldsymbol{x}-\boldsymbol{\mu}_k)
+      +\log\pi_k
+    \end{equation}
+
+
+## Fisherの線形判別
+
+-   新しい特徴量 $Z=\boldsymbol{\alpha}^{\mathsf{T}} X$ を考える
+-   良い $Z$ の基準
+    -   クラス内では集まっているほど良い ($\boldsymbol{\alpha}^{\mathsf{T}} W\boldsymbol{\alpha}$ は小)
+    -   クラス間では離れているほど良い ($\boldsymbol{\alpha}^{\mathsf{T}} B\boldsymbol{\alpha}$ は大)
+-   Fisherの基準
+    \begin{equation}
+      \text{maximize}\quad \boldsymbol{\alpha}^{\mathsf{T}} B\boldsymbol{\alpha}
+      \quad\text{s.t.}\quad \boldsymbol{\alpha}^{\mathsf{T}} W\boldsymbol{\alpha}=\text{const.}
+    \end{equation}
+    
+    -   $\boldsymbol{\alpha}$ は $W^{-1}B$ の第1から第 $K-1$ 固有ベクトル
+    -   判別方法: 特徴量の距離を用いる
+    -   $d_{k}=\sum_{l=1}^{K-1}(\alpha_l^{\mathsf{T}}\boldsymbol{x}-\alpha_l^{\mathsf{T}}\mu_k)^2$ 
+        が最小のとなるクラス $k$ に判別
+
+
+# 2値判別分析の評価
+
+
+## 誤り率
+
+-   単純な誤り
+    \begin{equation}
+      \text{(誤り率)}
+      =\frac{\text{(誤って判別されたデータ数)}}
+      {\text{(全データ数)}}
+    \end{equation}
+-   判別したいラベル : 陽性 (positive)
+    -   **真陽性** : 正しく陽性と判定 (true positive; TP)
+    -   **偽陽性** : 誤って陽性と判定 (false positive; FP) (**第I種過誤**)
+    -   **偽陰性** : 誤って陰性と判定 (false negative; FN) (**第II種過誤**)
+    -   **真陰性** : 正しく陰性と判定 (true negative; TN)
+
+
+## 混同行列
+
+::: {.tbl-rowhead}
+|           | 真値は陽性                  | 真値は陰性                  |
+|-----------|------------------------|------------------------|
+| 判別は陽性     | 真陽性 (True Positive)    | 偽陽性 (False Positive)   |
+| 判別は陰性     | 偽陰性 (False Negative)   | 真陰性 (True Negative)    |
+:::
+
+-   **confusion matrix**
+-   各条件にあてはまるデータ数を記載
+-   転置で書く流儀もあるので注意 (次頁)
+
+
+## 混同行列 (転置したもの)
+
+::: {.tbl-rowhead}
+|           | 判別は陽性                  | 判別は陰性                  |
+|-----------|------------------------|------------------------|
+| 真値は陽性     | 真陽性 (True Positive)    | 偽陰性 (False Negative)   |
+| 真値は陰性     | 偽陽性 (False Positive)   | 真陰性 (True Negative)    |
+:::
+
+-   パターン認識や機械学習で多く見られた書き方
+-   誤差行列 (error matrix) とも呼ばれる
+
+
+## 基本的な評価基準
+
+-   定義
+    \begin{align}
+      \text{(真陽性率)}
+      &=\frac{TP}{TP+FN} \qquad\text{(true positive rate)}\\
+      \text{(真陰性率)}
+      &=\frac{TN}{FP+TN} \qquad\text{(true negative rate)}\\
+      \text{(適合率)}
+      &=\frac{TP}{TP+FP} \qquad\text{(precision)}\\
+      \text{(正答率)}
+      &=\frac{TP+TN}{TP+FP+TN+FN} \qquad\text{(accuracy)}
+    \end{align}
+
+---
+
+-   別名 (分野で異なるので注意)
+    -   感度 (sensitivity) あるいは 再現率 (recall)
+        \begin{equation}
+          \text{(真陽性率)}
+          =\frac{TP}{TP+FN}
+        \end{equation}
+    -   特異度 (specificity)
+        \begin{equation}
+          \text{(真陰性率)}
+          =\frac{TN}{FP+TN}
+        \end{equation}
+    -   精度 (accuracy)
+        \begin{equation}
+          \text{(正答率)}
+          =\frac{TP+TN}{TP+FP+TN+FN}
+        \end{equation}
+
+
+## F-値
+
+-   定義 (**F-measure, F-score**)
+    \begin{align}
+      F_{1}&=\frac{2}{{1}/{\text{(再現率)}}+{1}/{\text{(適合率)}}}\\
+      F_{\beta}&=\frac{\beta^{2}+1}{{\beta^{2}}/{\text{(再現率)}}+{1}/{\text{(適合率)}}}
+    \end{align}
+    
+    -   再現率(真陽性率)と適合率の(重み付き)調和平均
+        \begin{equation}
+          \text{調和平均}
+          <
+          \text{相乗平均}
+          <
+          \text{相加平均}
+        \end{equation}
+
+
+## Cohen の kappa 値
+
+-   定義 (Cohen's **kappa measure**)
+    \begin{align}
+      p_{o}
+      &=\frac{TP+TN}{TP+FP+TN+FN} \qquad\text{(accuracy)}\\
+      p_{e}
+      &=\frac{TP+FP}{TP+FP+TN+FN}\cdot\frac{TP+FN}{TP+FP+TN+FN}\\
+      &\quad
+        +\frac{FN+TN}{TP+FP+TN+FN}\cdot\frac{FP+TN}{TP+FP+TN+FN}\\
+      \kappa
+      &=
+        \frac{p_{o}-p_{e}}{1-p_{e}}
+        =
+        1-\frac{1-p_{o}}{1-p_{e}}
+    \end{align}
+    
+    -   観測された精度と偶然の精度の比較
+
+
+## 受信者動作特性曲線
+
+-   **ROC曲線** (receiver operating characteristic curve)
+-   2値判別関数$\delta$を用いた判定方法の一般形   
+    ($c$は事前確率に依存する項とも考えられる)
+    \begin{equation}
+      H(\boldsymbol{x};c) =
+      \begin{cases}
+        \text{陽性},&\delta(\boldsymbol{x})>c\\
+        \text{陰性},&\text{それ以外}
+      \end{cases}
+    \end{equation}
+-   真陽性率と偽陽性率
+    \begin{align}
+      \mathrm{TPR}(c)
+      &=P(\text{陽性を正しく陽性と判別})\\
+      \mathrm{FPR}(c)&=P(\text{陰性を誤って陽性と判別})\\
+      &=1-P(\text{陰性を正しく陰性と判別})\\
+    \end{align}
+
+---
+
+-   **ROC曲線** : $H(x;c)$の$c$を自由に動かし$x$軸に偽陽性率，$y$軸に真陽性率を描画したもの
+    -   一般にROC曲線は$(0,0)$と$(1,1)$を結ぶ右肩上りの曲線
+    -   理想的な判別関数は$(0,1)$(完全な判別)を通る
+    -   曲線と$x$軸で囲まれた面積が広い $\Leftrightarrow$ 良い判別方法
+
+-   **AUC** : 上記の面積 (area under the ROC curve)
+    -   ROC曲線を数量化する方法の一つ
+    -   判別関数の良さ(2値判別の難しさ)を測る基準の一つ
+
+
+# 演習 {background-color="#fef4f4"}
+
+
+## 問題
+
+-   以下の問に答えなさい
+    -   F-値，再現率，適合率の大小関係はどのようになるか
+    -   2値判別(陽性 $=1$,陰性 $=0$ とする)において
+        正解ラベル$Y$と予測ラベル$\hat{Y}$の相関係数を
+        $TP,FP,TN,FN$およびデータ数$N$
+        を用いて表せ
+
+
+# 解析の事例
+
+
+## データについて
+
+-   気象庁より取得した東京の気候データ   
+    -   気象庁 <https://www.data.jma.go.jp/gmd/risk/obsdl/index.php>
+    -   データ <https://noboru-murata.github.io/lectures/multivariate-analysis/data/tokyo_weather.csv>
+
+
+## 気温と湿度による月の判別
+
+
+### 温度と湿度による8,9月の線形判別 {.head-center .fig-tall}
+
+```{r}
+#| fig-width: 6
+#' 東京の気象データによる判別分析
+#' データの整理
+tw_data <- read_csv("data/tokyo_weather.csv")
+da_metrics <- read_csv("data/da_metrics.csv")
+tw_subset  <- tw_data |> 
+  filter(month %in% c(8,9)) |> # 8,9月のデータ
+  dplyr::select(temp, humid, month) |> # 気温・湿度・月を選択
+  mutate(month = as_factor(month)) # 月を因子化
+#' 線形判別関数の推定
+tw_formula <- month ~ temp + humid
+tw_lda <- lda(formula = tw_formula, data = tw_subset)
+tw_lda_fitted <- predict(tw_lda) # 判別関数によるクラス分類結果の取得
+#' 判別関数により予測されるラベルの図示
+range_x <- range(tw_subset[["temp"]])  # 気温の値域
+range_y <- range(tw_subset[["humid"]]) # 湿度の値域
+grid_x <- pretty(range_x, 100) # 気温の値域の格子点を作成
+grid_y <- pretty(range_y, 100) # 湿度の値域の格子点を作成
+grid_xy <- expand.grid(temp = grid_x,
+                       humid = grid_y) # 2次元の格子点を作成
+tw_lda_grid <- predict(tw_lda, # 格子点上の判別関数値を計算
+                       newdata = grid_xy)
+as_tibble(grid_xy) |> 
+  mutate(predict = tw_lda_grid[["class"]]) |>
+  ggplot(aes(x = temp, y = humid)) +
+  geom_tile(aes(fill = predict), alpha = 0.3) +
+  geom_point(data = tw_subset,
+             aes(x = temp, y = humid, colour = month)) +
+  labs(x = "気温", y = "湿度",
+       fill = "予測", colour = "真値",
+       title = "線形判別")
+```
+
+
+### 温度と湿度による8,9月の2次判別 {.head-center .fig-tall}
+
+```{r}
+#| fig-width: 6
+#' 2次判別関数を推定
+tw_qda <- qda(formula = tw_formula, data = tw_subset)
+tw_qda_fitted <- predict(tw_qda) # 判別関数によるクラス分類結果の取得
+#' 判別関数により予測されるラベルの図示
+tw_qda_grid <- predict(tw_qda, # 格子点上の判別関数値を計算
+                       newdata = grid_xy)
+as_tibble(grid_xy) |> 
+  mutate(predict = tw_qda_grid[["class"]]) |>
+  ggplot(aes(x = temp, y = humid)) +
+  geom_tile(aes(fill = predict), alpha = 0.3) +
+  geom_point(data = tw_subset,
+             aes(x = temp, y = humid, colour = month)) +
+  labs(x = "温度", y = "湿度",
+       fill = "予測", colour = "真値",
+       title = "2次判別")
+```
+
+
+## 混同行列の比較 {.head-center .fig-tall}
+
+```{r}
+#| include: false
+tw_lda_result <- tibble(true = tw_subset[["month"]],
+                        fitted = tw_lda_fitted[["class"]])
+tw_qda_result <- tibble(true = tw_subset[["month"]],
+                        fitted = tw_qda_fitted[["class"]])
+```
+
+::: {.columns}
+::: {.column width="50%"}
+::: {.fig-tall}
+```{r}
+#| fig-cap: "線形判別の混同行列"
+#' 線形判別関数の混同行列
+tw_lda_cm <- tw_lda_result |>
+  yardstick::conf_mat(truth = true, estimate = fitted)
+tw_lda_cm |>
+  autoplot(type = "heatmap") +
+  labs(title = "Linear Discriminant")
+```
+:::
+:::
+
+::: {.column width="50%"}
+::: {.fig-tall}
+```{r}
+#| fig-cap: "2次判別の混同行列"
+#' 2次判別関数の混同行列
+tw_qda_cm <- tw_qda_result |>
+  yardstick::conf_mat(truth = true, estimate = fitted)
+tw_qda_cm |>
+  autoplot(type = "heatmap") +
+  labs(title = "Quadratic Discriminant")
+```
+:::
+:::
+:::
+
+
+## さまざまな評価指標の比較 {.head-center .fig-tall}
+
+```{r}
+#| include: false
+tw_lda_result <- tibble(true = tw_subset[["month"]],
+                        fitted = tw_lda_fitted[["class"]])
+tw_qda_result <- tibble(true = tw_subset[["month"]],
+                        fitted = tw_qda_fitted[["class"]])
+```
+
+::: {.columns}
+::: {.column width="50%"}
+::: {.content-visible when-format="html"}
+::: {.scroll-tall}
+```{r}
+#' データの表示(reveal用)
+tibble(##指標 = summary(tw_lda_cm)[[".metric"]],
+  指標 = da_metrics[["name"]],
+  値 = summary(tw_lda_cm)[[".estimate"]]) |>
+  gt(caption = "線形判別") |>
+  fmt_number(decimals = 4)
+```
+:::
+:::
+
+::: {.content-visible when-format="pdf"}
+```{r}
+#' データの表示(latex用)
+tibble(## 指標 = summary(tw_lda_cm)[[".metric"]],
+  指標 = da_metrics[["name"]],
+  値 = summary(tw_lda_cm)[[".estimate"]]) |>
+  gt(caption = "線形判別") |>
+  fmt_number(decimals = 4) |>
+  tab_options(table.font.size = 12,
+              table.width = pct(60)) |>
+  as_latex()
+```
+:::
+:::
+
+::: {.column width="50%"}
+::: {.content-visible when-format="html"}
+::: {.scroll-tall}
+```{r}
+#' データの表示(reveal用)
+tibble(##指標 = summary(tw_qda_cm)[[".metric"]],
+  指標 = da_metrics[["name"]],
+  値 = summary(tw_qda_cm)[[".estimate"]]) |>
+  gt(caption = "2次判別") |>
+  fmt_number(decimals = 4)
+```
+:::
+:::
+
+::: {.content-visible when-format="pdf"}
+```{r}
+#' データの表示(latex用)
+tibble(##指標 = summary(tw_qda_cm)[[".metric"]],
+  指標 = da_metrics[["name"]],
+  値 = summary(tw_qda_cm)[[".estimate"]]) |>
+  gt(caption = "2次判別") |>
+  fmt_number(decimals = 4) |>
+  tab_options(table.font.size = 12,
+              table.width = pct(60)) |>
+  as_latex()
+```
+:::
+:::
+:::
+
+
+## ROC曲線の比較 {.head-center .fig-tall}
+
+::: {.columns}
+::: {.column width="50%"}
+::: {.fig-tall}
+```{r}
+#| fig-cap: "線形判別のROC曲線"
+#' 線形判別関数のROC曲線
+foo <- tw_subset |>
+  bind_cols(tw_lda_fitted[["posterior"]]) |>
+  roc_auc(truth = month, `8`)
+tw_subset |>
+  bind_cols(tw_lda_fitted[["posterior"]]) |>
+  roc_curve(truth = month, `8`) |> # 8月への判別を陽性とする
+  autoplot() +
+  labs(title = paste("Linear Discriminant : AUC =", signif(foo[3], digits = 3)))
+```
+:::
+:::
+
+::: {.column width="50%"}
+::: {.fig-tall}
+```{r}
+#| fig-cap: "2次判別のROC曲線"
+#' 2次判別関数のROC曲線
+bar <- tw_subset |>
+  bind_cols(tw_qda_fitted[["posterior"]]) |>
+  roc_auc(truth = month, `8`)
+tw_subset |>
+  bind_cols(tw_qda_fitted[["posterior"]]) |>
+  roc_curve(truth = month, `8`) |> # 8月への判別を陽性とする
+  autoplot() +
+  labs(title = paste("Quadratic Discriminant : AUC =", signif(bar[3], digits = 3)))
+```
+:::
+:::
+:::
+
+
+# 予測誤差
+
+
+## 訓練誤差と予測誤差
+
+-   **訓練誤差** :
+    既知データに対する誤り (training error)
+-   **予測誤差** :
+    未知データに対する誤り (predictive error)
+-   訓練誤差は予測誤差より良くなることが多い
+-   既知データの判別に特化している可能性がある
+    -   過適応 (over-fitting)
+    -   過学習 (over-training)
+-   予測誤差が小さい $\Leftrightarrow$ 良い判別方法
+
+
+## 交叉検証
+
+-   データを訓練データと試験データに分割して用いる
+    -   **訓練データ** :
+        判別関数を構成する (training data)
+    -   **試験データ** :
+        予測精度を評価する (test data)
+-   データの分割に依存して予測誤差の評価が偏る
+-   偏りを避けるために複数回分割を行ない評価する
+-   "交差"と書く場合もある
+
+
+## 交叉検証法
+
+-   **cross-validation (CV)**
+-   $k$重交叉検証法 ($k$-fold cross-validation; $k$-fold CV)
+    -   $n$ 個のデータを $k$ ブロックにランダムに分割
+    -   第 $i$ ブロックを除いた $k{-}1$ ブロックで判別関数を推定
+    -   除いておいた第 $i$ ブロックで予測誤差を評価
+    -   $i=1,\dotsc,k$ で繰り返し $k$ 個の予測誤差で評価 (平均や分散)
+-   leave-one-out法 (leave-one-out CV; LOO-CV)
+    -   $k=n$ として上記を実行
+
+
+# 解析の事例
+
+
+## データについて
+
+-   UC Irvine Machine Learning Repository の公開データ
+    -   <https://archive.ics.uci.edu/ml/datasets/Wine+Quality>   
+        Wine Quality Data Set
+        
+        P. Cortez, A. Cerdeira, F. Almeida, T. Matos and J. Reis. 
+        Modeling wine preferences by data mining from physicochemical properties.
+        In Decision Support Systems, Elsevier, 47(4):547-553. ISSN: 0167-9236.
+        
+        -   以下では `winequality-red.csv` を利用
+
+---
+
+-   データ概要
+    -   データ数 1599
+    -   説明変数 (based on physicochemical tests)   
+        1 - fixed acidity   
+        2 - volatile acidity   
+        3 - citric acid   
+        4 - residual sugar   
+        5 - chlorides   
+        6 - free sulfur dioxide   
+        7 - total sulfur dioxide   
+        8 - density   
+        9 - pH   
+        10 - sulphates   
+        11 - alcohol
+    -   目的変数  (based on sensory data)   
+        12 - quality (score between 0 and 10)   
+        -   ただし解析では A,B,C,D の4値に集計
+
+
+### 実際のデータの一部 {.head-center .fig-tall}
+
+```{r}
+#| include: false
+#' Wine Quality Data Set を用いた判別分析
+wq_data <-
+  read_delim("https://archive.ics.uci.edu/ml/machine-learning-databases/wine-quality/winequality-red.csv",
+             delim = ";") |>
+  mutate(grade = factor(case_when( # quality を A,B,C,D に割り当てる
+           quality >= 7 ~ "A",
+           quality >= 6 ~ "B",
+           quality >= 5 ~ "C",
+           .default = "D"
+         )))
+#' データを分割する
+set.seed(987987) # 適宜シード値は設定する
+wq_split <- initial_split(wq_data, prop = 0.8,
+                          strata = grade)
+#' 判別関数を作成 (gradeのもとになっているqualityは除く)
+wq_formula <- grade ~ . - quality
+wq_lda <- lda(formula = wq_formula, data = training(wq_split))
+wq_qda <- qda(formula = wq_formula, data = training(wq_split))
+```
+
+::: {.content-visible when-format="html"}
+::: {.scroll-tall}
+```{r}
+#' データの表示(reveal用)
+wq_data |>
+  slice(1:15) |>
+  gt() |>
+  tab_options(table.font.size = 16)
+```
+:::
+:::
+
+::: {.content-visible when-format="pdf"}
+```{r}
+#' データの表示(latex用)
+wq_data |>
+  dplyr::select(1:5,7:9,grade) |>
+  slice(1:15) |>
+  gt(caption = "Wine Quality Data Set の一部") |> 
+  tab_options(table.font.size = 10,
+              table.width = pct(100)) |>
+  as_latex()
+```
+:::
+
+
+## 線形判別の訓練誤差と予測誤差 {.head-center .fig-tall}
+
+::: {.columns}
+::: {.column width="50%"}
+::: {.fig-tall}
+```{r}
+#| fig-cap: "訓練誤差"
+wq_lda_train_cm <- training(wq_split) |>
+  bind_cols(fitted = predict(wq_lda)[["class"]]) |>
+  conf_mat(truth = grade, estimate = fitted)
+#' summary(wq_lda_train_cm) # 線形判別の評価
+autoplot(wq_lda_train_cm, type = "heatmap") +
+  labs(title = paste("LDA (training data) : acc =",
+                     signif(summary(wq_lda_train_cm)[1,3], digits = 3)))
+```
+:::
+:::
+
+::: {.column width="50%"}
+::: {.fig-tall}
+```{r}
+#| fig-cap: "予測誤差"
+wq_lda_test_cm <- testing(wq_split) |>
+  bind_cols(fitted = predict(wq_lda,
+                             newdata = testing(wq_split))[["class"]]) |>
+  conf_mat(truth = grade, estimate = fitted)
+#' summary(wq_lda_test_cm) # 線形判別の評価
+autoplot(wq_lda_test_cm, type = "heatmap") +
+  labs(title = paste("LDA (test data) : acc =",
+                     signif(summary(wq_lda_test_cm)[1,3], digits = 3)))
+```
+:::
+:::
+:::
+
+
+## 2次判別の訓練誤差と予測誤差 {.head-center .fig-tall}
+
+::: {.columns}
+::: {.column width="50%"}
+::: {.fig-tall}
+```{r}
+#| fig-cap: "訓練誤差"
+wq_qda_train_cm <- training(wq_split) |>
+  bind_cols(fitted = predict(wq_qda)[["class"]]) |>
+  conf_mat(truth = grade, estimate = fitted)
+#' summary(wq_qda_train_cm) # 2次判別の評価
+autoplot(wq_qda_train_cm, type = "heatmap") +
+  labs(title = paste("QDA (training data) : acc =",
+                     signif(summary(wq_qda_train_cm)[1,3], digits = 3)))
+```
+:::
+:::
+
+::: {.column width="50%"}
+::: {.fig-tall}
+```{r}
+#| fig-cap: "予測誤差"
+wq_qda_test_cm <- testing(wq_split) |>
+  bind_cols(fitted = predict(wq_qda,
+                             newdata = testing(wq_split))[["class"]]) |>
+  conf_mat(truth = grade, estimate = fitted)
+#' summary(wq_qda_test_cm) # 2次判別の評価
+autoplot(wq_qda_test_cm, type = "heatmap") +
+  labs(title = paste("QDA (test data) : acc =",
+                     signif(summary(wq_qda_test_cm)[1,3], digits = 3)))
+```
+:::
+:::
+:::
+
+
+## LOO交叉検証による予測誤差の評価 {.head-center .fig-tall}
+
+::: {.columns}
+::: {.column width="50%"}
+::: {.fig-tall}
+```{r}
+#| fig-cap: "線形判別"
+wq_lda_loo <- lda(formula = wq_formula, data = training(wq_split),
+                  CV = TRUE)
+wq_lda_loo_cm <- training(wq_split) |> # LOO CV 予測誤差による評価
+  bind_cols(fitted = wq_lda_loo[["class"]]) |>
+  conf_mat(truth = grade, estimate = fitted)
+wq_lda_loo_cm |> autoplot(type = "heatmap") +
+  labs(title = paste("LDA (loo cv error) : acc =",
+                     signif(summary(wq_lda_loo_cm)[1,3], digits = 3)))
+#' 線形判別の過学習は微小
+```
+:::
+:::
+
+::: {.column width="50%"}
+::: {.fig-tall}
+```{r}
+#| fig-cap: "2次判別"
+wq_qda_loo <- qda(formula = wq_formula, data = training(wq_split),
+                  CV = TRUE)
+wq_qda_loo_cm <- training(wq_split) |> # LOO CV 予測誤差による評価
+  bind_cols(fitted = wq_qda_loo[["class"]]) |>
+  conf_mat(truth = grade, estimate = fitted)
+wq_qda_loo_cm |> autoplot(type = "heatmap") +
+  labs(title = paste("QDA (loo cv error) : acc =",
+                     signif(summary(wq_qda_loo_cm)[1,3], digits = 3)))
+#' 2次判別は若干過学習している
+```
+:::
+:::
+:::
+
+
+# 次回の予定
+
+-   **第1回 : クラスタ分析の考え方と階層的方法**
+-   第2回 : 非階層的方法と分析の評価

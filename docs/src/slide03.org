@@ -7,6 +7,7 @@
 # Time-stamp: <2026-10-20 11:59:52 mura>
 :QUARTO:
 #+SETUPFILE: _quarto/org/lecture.org
+#+SETUPFILE: course.org
 # C-c C-x C-v でinlineを切り替え
 # <m C-i でlatex block (math env用)
 # C-c '
@@ -196,7 +197,7 @@
      (\boldsymbol{y}-X\boldsymbol{\beta})
    \end{equation}
 
-** 解の条件
+** 解の条件                                                            :waseda:
 # 早稲田大学
 - 解 \(\boldsymbol{\beta}\) では残差平方和の勾配は零ベクトル
    # \footnote{例えば杉浦光夫著「解析入門I」(東京大学出版会)の第II章定理8.1参照}:
@@ -211,7 +212,7 @@
      =\boldsymbol{0}
    \end{equation}
 
-** COMMENT 解の条件
+** 解の条件                                                            :utokyo:
 # 東京大学
 - 解 \(\boldsymbol{\beta}\) では残差平方和の勾配は零ベクトル
    # \footnote{例えば杉浦光夫著「解析入門I」(東京大学出版会)の第II章定理8.1参照}:
@@ -233,7 +234,7 @@
    ただし \(x_{i0}=1\; (i=1,\dotsc,n)\)
 
    
-* 演習
+* 演習                                                               :waseda:
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :END:
@@ -245,7 +246,7 @@
    \(\boldsymbol{\beta}\)
    で微分して解の条件を求めなさい
 
-** COMMENT 解答例
+** 解答例                                                             :answer:
 - 残差平方和を展開しておく
    \begin{align}
      S(\boldsymbol{\beta})
@@ -341,7 +342,7 @@
 #+end_callout-important
 
 
-* COMMENT 実習
+* 実習                                                               :utokyo:
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :END:
@@ -429,14 +430,14 @@
   # (標本平均)を通る
 
 
-* COMMENT 実習
+* 実習                                                               :utokyo:
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :END:
 # 東京大学
 
 
-* 演習
+* 演習                                                               :waseda:
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :END:
@@ -459,7 +460,7 @@
         (1,\boldsymbol{\bar{x}}^{\mathsf{T}})\boldsymbol{\hat{\beta}}
       \end{equation}
 
-** COMMENT 解答例
+** 解答例                                                             :answer:
 - 残差の表現を整理する
    \begin{align}
      \boldsymbol{\hat{\epsilon}}
@@ -552,14 +553,14 @@
    \end{equation}
 
 
-* COMMENT 実習
+* 実習                                                               :utokyo:
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :END:
 # 東京大学
 
 
-* 演習
+* 演習                                                               :waseda:
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :END:
@@ -578,7 +579,7 @@
         S_y=S+S_r
       \end{equation}
 
-** COMMENT 解答例
+** 解答例                                                             :answer:
 - 残差の表現を整理する
    \begin{align}
      \boldsymbol{\hat{\epsilon}}
@@ -657,14 +658,14 @@
 - 不偏分散で補正している
 
 
-* COMMENT 実習
+* 実習                                                               :utokyo:
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :END:
 # 東京大学
 
 
-* 解析の事例
+* 解析の事例                                                            :waseda:
 # 早稲田大学
 ** 実データによる例
 :PROPERTIES:

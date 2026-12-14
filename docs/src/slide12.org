@@ -1,0 +1,926 @@
+#+SUBTITLE: 時系列の基本モデル
+#+TITLE: 時系列解析
+#+AUTHOR: 村田 昇
+#+EMAIL: noboru.murata@gmail.com
+#+DATE: 
+#+STARTUP: hidestars content indent
+# Time-stamp: <2026-01-19 11:07:36 mura>
+:QUARTO:
+#+SETUPFILE: _quarto/org/lecture.org
+#+SETUPFILE: course.org
+# C-c C-x C-v でinlineを切り替え
+# <m C-i でlatex block (math env用)
+# C-c '
+:END:
+
+* COMMENT メモ
+[[file:README.org::第12講]]
+
+* Preamble                                                           :ignore:
+#+begin_src R
+  ### 第12講 資料
+#+end_src
+#+include: "preamble.R" src R
+#+begin_content-visible :when-format "pdf"
+#+begin_export latex
+\figfitboth
+\setlength{\figmaxheight}{0.42\textheight}
+\setlength{\figmaxwidth}{0.84\textwidth}
+#+end_export
+#+end_content-visible
+
+
+* 講義の内容
+:PROPERTIES:
+:ID:       80D38122-6D21-4493-B8F9-B89F29097EFE
+:END:
+- *第1回 : 時系列の基本モデル*
+- 第2回 : モデルの推定と予測
+
+
+* 時系列解析の例
+** データの概要
+- 米国の航空機旅客量の変遷データ
+  - ~datasets::AirPassengers~ (Rに標準で収録)
+  - 1949年から1960年までの月別の集計データ
+  - 出典 \\
+    Box, G. E. P., Jenkins, G. M. and Reinsel, G. C. (1976) Time
+    Series Analysis, Forecasting and Control. Third
+    Edition. Holden-Day. Series G.
+  
+*** データの概要
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| include: false
+  #' 表の作成
+  ap_tbl <- 
+    tibble(data = AirPassengers,
+           year = trunc(time(AirPassengers)),
+           month = month.abb[cycle(AirPassengers)]) |>
+    pivot_wider(names_from = month,
+                values_from = data)
+#+end_src
+#+begin_content-visible :when-format "html"
+#+begin_scroll-tall
+#+begin_src R :tangle no
+  #' データの表示(reveal用)
+  ap_tbl |> gt() |>
+    tab_options(table.font.size = 24)
+#+end_src
+#+end_scroll-tall
+#+end_content-visible
+#+begin_content-visible :when-format "pdf"
+#+begin_src R :tangle no
+  #' データの表示(latex用)
+  ap_tbl |> gt() |>
+    tab_options(table.font.size = 12, latex.tbl.pos = "H") |>
+    as_latex()
+#+end_src
+#+end_content-visible
+
+*** 航空機旅客量データ・自己相関・季節性の確認
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  AirPassengers |> as_tsibble() |> gg_tsdisplay()
+#+end_src
+
+*** 時系列の分解による表現
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  AirPassengers |> as_tsibble() |>
+    model(stl = STL(value)) |>
+    components() |>
+    autoplot()
+
+#+end_src
+
+** データのモデル化
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+#+begin_src R :tangle no
+  #| fig-width: 6
+  ap_arima <- AirPassengers |> as_tsibble() |>
+    model(arma = ARIMA(log(value) ~ pdq(d=1) + PDQ(D=1)))
+  ap_arima |>
+    augment() |>
+    autoplot(value) +
+    geom_line(aes(y = .fitted), colour = "violet") +
+    labs(title = "SARIMA model") 
+#+end_src
+
+** モデルにもとづく予測
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+#+begin_src R :tangle no
+  #| fig-width: 6
+  ap_arima |>
+    forecast(h = 36) |>
+    autoplot(AirPassengers) +
+    labs(title = "Forecast with SARIMA model")
+#+end_src
+
+
+* 時系列解析の概要
+** 時系列解析とは
+- 時系列データ
+  - 時間軸に沿って観測されたデータ
+  - 観測の順序に意味がある
+  - 異なる時点間での観測データの従属関係が重要
+  - *独立性にもとづく解析は行えない*
+    - そのままでは大数の法則や中心極限定理は使えない
+- 時系列解析の目的
+  - 時系列データの特徴を効果的に記述すること
+  - 時系列モデルの推定と評価
+
+** 時系列データ
+- 統計学・確率論における表現 : *確率過程* \\
+  時間を添え字として持つ確率変数列
+  \begin{equation}
+    X_{t},\;t=1,2,\dotsc,T
+    \quad(\text{あるいは}\;t=0,1,\dotsc,T)
+  \end{equation}
+- 時系列解析で利用される代表的な確率過程
+  - ホワイトノイズ
+  - ランダムウォーク
+  - 自己回帰モデル (ARモデル)
+  - 移動平均モデル (MAモデル)
+  - 自己回帰移動平均モデル (ARMAモデル)
+
+
+* 基本的なモデル
+** ホワイトノイズ
+- 定義 \\
+  平均 \(0\) 分散 \(\sigma^2\)
+  である確率変数の
+  確率分布 \(P\) からの
+  独立かつ同分布な確率変数列
+  \begin{equation}
+    X_{t}
+    =
+    \epsilon_{t},
+    \quad
+    \epsilon_{t}
+    \overset{i.i.d.}{\sim} P
+  \end{equation}
+  # 平均 \(0\) ，分散 \(\sigma^2\) で互いに無相関な確率変数列
+  - 記号 \(\mathrm{WN}(0,\sigma^2)\) で表記することが多い
+    \begin{equation}
+      X_{t}
+      \sim
+      \mathrm{WN}(0,\sigma^2)
+    \end{equation}
+- 独立であるため系列としての予測(点推定)は不可能
+
+*** ホワイトノイズ (標準正規分布)
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  ### ホワイトノイズの生成
+  set.seed(123)
+  Tmax <- 200 # 時系列の長さ t=1,..,Tmax
+  K <- 4 # 生成する時系列の数
+  ts(replicate(K, # K回以下の関数を実行する
+               rnorm(Tmax, sd = 2))) |>
+    as_tsibble() |>
+    autoplot(value, show.legend = FALSE) +
+    labs(title = expression(X[t] == epsilon[t]), # 数式で表示
+         x = "Time", y = "Observations")
+#+end_src
+
+** トレンドのあるホワイトノイズ
+- 定義 \\
+  \(\mu,\alpha\) を定数として
+  以下で定義される確率過程
+  \begin{equation}
+    X_{t}=\mu+\alpha t+\epsilon_{t},
+    \quad
+    \epsilon_{t}
+    \sim
+    \mathrm{WN}(0,\sigma^2)
+  \end{equation}
+  # で与えられる確率過程 \(X_{t},\;t=1,\dotsc,T\)
+- *トレンド* \(\mu+\alpha t\) はより一般化されることもある
+  - \(t\) の1次式 (上記の基本的な場合)
+  - 高次の多項式
+  - 非線形関数(指数関数, 三角関数など)
+- *平均* が時間とともに変動する時系列モデルの1つ
+
+*** トレンドのあるホワイトノイズ
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  ### トレンドのあるホワイトノイズ
+  set.seed(123)
+  ts(replicate(K,
+               rnorm(Tmax, sd = 2) -1 + 0.05*(1:Tmax))) |>
+    as_tsibble() |>
+    autoplot(value, show.legend = FALSE) +
+    labs(title = expression(X[t] == -1 + 0.05 * t + epsilon[t]),
+           x = "Time", y = "Observations")
+#+end_src
+
+** ランダムウォーク
+- 定義 \\
+  \(X_0\) を定数もしくは確率変数として
+  以下で帰納的に定義される確率過程
+  \begin{equation}
+    X_{t}=X_{t-1}+\epsilon_{t},
+    \quad
+    \epsilon_{t}
+    \sim
+    \mathrm{WN}(0,\sigma^2)
+  \end{equation}
+- *分散* が時間とともに増加する時系列モデルの1つ
+- 最も単純な *記憶* のあるモデル
+
+*** ランダムウォーク
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  ### ランダムウォーク
+  set.seed(123)
+  ts(replicate(K,
+               cumsum(rnorm(Tmax, sd=2)))) |>
+    as_tsibble() |>
+    autoplot(value, show.legend = FALSE) +
+    labs(title = expression(X[t] == X[t-1] + epsilon[t]),
+         x = "Time", y = "Observations")
+#+end_src
+
+** COMMENT 数値例
+- 同じモデルに従うパス(系列)を複数観測してみる
+  - ホワイトノイズ
+  - トレンドのあるホワイトノイズ
+  - ランダムウォーク
+  
+*** ホワイトノイズ (標準正規分布)
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  ### ホワイトノイズの生成
+  library(RColorBrewer)
+  k <- 4 # 系列の数
+  my_col <- brewer.pal(k,"Dark2")
+
+  n <- 200 # 時系列の長さ
+
+  ## 正規分布を利用
+  set.seed(123)
+  plot(x=ts(1:n),
+       ylim=c(-3,3), ylab="value",
+       main=expression(X[t] == epsilon[t]),
+       type="n")
+  for(i in 1:k) {
+    x <- rnorm(n)
+    ## x <- ts(rt(n, df=4)) # 自由度4のt分布の場合
+    lines(x, col=my_col[i])
+  }
+#+end_src
+
+*** トレンドのあるホワイトノイズ
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  ### トレンドのあるホワイトノイズ
+  set.seed(123)
+  plot(x=ts(1:n),
+       ylim=c(-3,10), ylab="value",
+       main=expression(X[t] == -1 + 0.05 * t + epsilon[t]),
+       type="n")
+  for(i in 1:k) {
+      x <- rnorm(n) -1 + 0.05*(1:n)
+      lines(x, col=my_col[i])
+  }
+#+end_src
+
+*** ランダムウォーク
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  ### ランダムウォーク
+  set.seed(123)
+  plot(x=ts(1:n),
+       ylim=c(-15,15), ylab="value",
+       main=expression(X[t] == X[t-1] + epsilon[t]),
+       type="n")
+  for(i in 1:k) {
+    x <- cumsum(rnorm(n))
+    lines(x, col=my_col[i])
+  }
+#+end_src
+
+
+* 演習                                                               :waseda:
+:PROPERTIES:
+:QUARTO_ATTR: {background-color="#fef4f4"}
+:END:
+# 早稲田大学
+
+** 問題
+- 以下の問に答えなさい
+  - トレンドのあるホワイトノイズ\(X_{t}\)の
+    - 平均 \(\mathbb{E}[X_{t}]\)
+    - 分散 \(\mathrm{Var}(X_{t})\)
+    を求めなさい
+  - ランダムウォークの平均と分散を求めなさい
+
+** 解答例                                                             :answer:
+- 定義に従い計算する
+  \begin{align}
+    \mathbb{E}[X_{t}]
+    &=
+      \mathbb{E}[\mu+\alpha t+\epsilon_{t}]\\
+    &=
+      \mathbb{E}[\mu]+\mathbb{E}[\alpha t]+\mathbb{E}[\epsilon_{t}]\\
+    &=
+      \mu+\alpha t\\
+    \mathrm{Var}(X_{t})
+    &=
+      \mathrm{Var}(\mu+\alpha t+\epsilon_{t})\\
+    &=
+      \mathrm{Var}(\mu)+\mathrm{Var}(\alpha t)
+      +\mathrm{Var}(\epsilon_{t})\\
+    &=
+      0+0+\sigma^{2}\\
+    &=
+      \sigma^{2}
+  \end{align}
+
+-----
+
+- 定義に従い帰納的に計算する
+  \begin{align}
+    \mathbb{E}[X_{t}]
+    &=
+      \mathbb{E}[X_{t-1}+\epsilon_{t}]\\
+    &=
+      \mathbb{E}[X_{t-1}]+\mathbb{E}[\epsilon_{t}]\\
+    &=
+      \mathbb{E}[X_{1}]\\
+    \mathrm{Var}(X_{t})
+    &=
+      \mathrm{Var}(X_{t-1}+\epsilon_{t})\\
+    &=
+      \mathrm{Var}(X_{t-1})+\mathrm{Var}(\epsilon_{t})\\
+    &=
+      \mathrm{Var}(X_{1})+(t-1)\cdot\sigma^{2}
+  \end{align}
+
+
+* 実習                                                               :utokyo:
+:PROPERTIES:
+:QUARTO_ATTR: {background-color="#fef4f4"}
+:END:
+# 東京大学
+
+
+* より一般的なモデル
+** 自己回帰過程
+- 定義 (AR(p); 次数 \(p\) の auto regressive の略) \\
+  \(a_1,\dotsc,a_p\)を定数とし
+  \(X_1,\dotsc,X_p\)が初期値として与えられたとき
+  以下で帰納的に定義される確率過程
+  \begin{equation}
+    X_{t}=a_1X_{t-1}+\cdots+a_pX_{t-p}+\epsilon_{t},
+    \quad
+    \epsilon_{t}
+    \sim
+    \mathrm{WN}(0,\sigma^2)
+  \end{equation}
+  - ランダムウォークの一般化
+    - \(p=1, a_1=1\) かつ \(\epsilon_{t}\) が独立同分布ならランダムウォーク
+  - *忘却* しながら記憶するモデル (\(|a_i|<1\) などの条件が必要)
+
+*** AR過程
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  ### AR(2)モデルのシミュレーション
+  set.seed(123)
+  a <- c(0.67, 0.26) # ARの係数
+  my_ar <- function(a, epsilon){ # 以下に一連の手続きを記述して関数化しておく
+    p <- length(a) # 次数pを取得
+    Tmax <- length(epsilon) # 時系列の長さを取得
+    x <- double(Tmax)      # 変数を用意
+    x[1:p] <- epsilon[1:p] # 初期値は(epsilon1,...)
+    for(t in (p+1):Tmax) {
+      x[t] <- a %*% x[t-1:p] + epsilon[t]
+    }
+    return(x) # 計算結果のxを返す
+  }
+  ts(replicate(K, my_ar(a = a, epsilon = rnorm(Tmax)))) |>
+    as_tsibble() |>
+    autoplot(value, show.legend = FALSE) +
+    labs(title = expression(X[t] == 0.67*X[t-1] + 0.26*X[t-2] + epsilon[t]),
+         x = "Time", y = "Observation")
+#+end_src
+
+** 移動平均過程
+- 定義 (MA(q); 次数 \(q\) の moving average の略) \\
+  \(b_1,\dotsc,b_q\)を定数とし，
+  \(X_1,\dotsc,X_q\)が初期値として与えられたとき
+  以下で帰納的に定義される確率過程
+  \begin{equation}
+    X_{t}
+    =
+    b_1\epsilon_{t-1}+\cdots+b_q\epsilon_{t-q}+\epsilon_{t},
+    \quad
+    \epsilon_{t}
+    \sim
+    \mathrm{WN}(0,\sigma^2)
+  \end{equation}
+  - 記憶のあるホワイトノイズ (構成する部品を記憶)
+
+*** MA過程
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  ### MA(2)モデルのシミュレーション
+  set.seed(123)
+  b <- c(0.44, 0.08) # MAの係数
+  my_ma <- function(b, epsilon){
+    q <- length(b) # 次数qを取得
+    Tmax <- length(epsilon) # 時系列の長さを取得
+    x <- double(Tmax)
+    x[1:q] <- epsilon[1:q]   
+    for(t in (q+1):Tmax) {
+      x[t] <- b %*% epsilon[t-1:q] + epsilon[t]
+    }
+    return(x)
+  }
+  ts(replicate(K, my_ma(b = b, epsilon = rnorm(Tmax)))) |>
+    as_tsibble() |>
+    autoplot(value, show.legend = FALSE) +
+    labs(title = expression(X[t] == 0.44*epsilon[t-1] + 0.08*epsilon[t-2] + epsilon[t]),
+         x = "Time", y = "Observation")
+#+end_src
+
+** 自己回帰移動平均過程
+- 定義 (ARMA(\(p,q\)); 次数 \((p,q)\)) \\
+  \(a_1,\dotsc,a_p,b_1,\dotsc,b_q\) を定数とし
+  \(X_1,\dotsc,X_{\max\{p,q\}}\) が初期値として与えられたとき
+  以下で帰納的に定まる確率過程
+  \begin{align}
+    X_{t}
+    &=
+      a_1X_{t-1}+\cdots+a_pX_{t-p}\\
+    &\quad+
+      b_1\epsilon_{t-1}+\cdots+b_q\epsilon_{t-q}
+      +\epsilon_{t},\\
+    &\quad
+      \epsilon_{t}
+      \sim
+      \mathrm{WN}(0,\sigma^2)
+  \end{align}
+  - AR(\(p\))モデルはARMA(\(p,0\))，MA(\(q\))モデルはARMA(\(0,q\))
+  - 単純な形ながら異なる時点間の従属構造を柔軟に記述
+  - 基本的な時系列モデルとして広く利用されている
+
+*** ARMA過程
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  ### ARMA(2,1)モデルのシミュレーション
+  set.seed(123)
+  a <- c(0.8, -0.64) # ARの係数
+  b <- -0.5          # MAの係数
+  my_arma <- function(a, b, epsilon){
+    p <- length(a)
+    q <- length(b)
+    r <- max(p,q)
+    Tmax <- length(epsilon) # 時系列の長さを取得
+    x <- double(Tmax)
+    x[1:r] <- epsilon[1:r]
+    for(t in (r+1):Tmax) {
+      x[t] <- a %*% x[t-1:p] + b %*% epsilon[t-1:q] + epsilon[t]
+    }
+    return(x)
+  }
+  ts(replicate(K, my_arma(a = a, b = b, epsilon = rnorm(Tmax)))) |>
+    as_tsibble() |>
+    autoplot(value, show.legend = FALSE) +
+    labs(title = expression(X[t] == 0.8*X[t-1] - 0.64*X[t-2] - 0.5*epsilon[t-1] + epsilon[t]),
+         x = "Time", y = "Observation")
+#+end_src
+
+** COMMENT 数値例
+- 同じモデルに従うパス(系列)を複数観測してみる
+  - 自己回帰過程 (AR過程)
+  - 移動平均過程 (MA過程)
+  - 自己回帰移動平均過程 (ARMA過程)
+
+*** AR過程
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  ### AR(2)モデルのシミュレーション
+  set.seed(123)
+  a <- c(0.669, 0.263) # ARの係数
+  plot(x=ts(1:n),
+       ylim=c(-5,5), ylab="value",
+       main=expression(X[t] == 0.67*X[t-1] + 0.26*X[t-2] + epsilon[t]),
+       type="n")
+  for(i in 1:k) {
+    epsilon <- rnorm(n)
+    x0 <- epsilon[1:2]
+    x <- ts(double(n))
+    x[1:2] <- x0
+    for(j in 3:n) x[j] <- a%*%x[j-1:2] + epsilon[j]
+    lines(x, col=my_col[i])
+  }
+#+end_src
+
+*** MA過程
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  ### MA(2)モデルのシミュレーション
+  set.seed(123)
+  b <- c(0.438, 0.078) # MAの係数
+  plot(x=ts(1:n),
+  ylim=c(-5,5), ylab="value",
+     main=expression(X[t] == 0.44*epsilon[t-1] + 0.08*epsilon[t-2] + epsilon[t]),
+  type="n")
+  for(i in 1:k) {
+    epsilon <- rnorm(n)
+    x0 <- epsilon[1:2]   # 初期値は(epsilon1, epsilon2)
+    x <- ts(double(n))
+    x[1:2] <- x0
+    for(j in 3:n) x[j] <- b %*% epsilon[j-1:2] + epsilon[j]
+    lines(x, col=my_col[i])
+  }
+#+end_src
+
+*** ARMA過程
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  ### ARMA(2,1)モデルのシミュレーション
+  set.seed(123)
+  a <- c(0.8, -0.64) # ARの係数
+  b <- -0.5          # MAの係数
+  plot(x=ts(1:n),
+  ylim=c(-5,5), ylab="value",
+     main=expression(X[t] == 0.8*X[t-1] - 0.64*X[t-2] - 0.5*epsilon[t-1] + epsilon[t]),
+  type="n")
+  for(i in 1:k) {
+    epsilon <- rnorm(n)
+    x0 <- rnorm(2)     # 初期値
+    x <- ts(double(n))
+    x[1:2] <- x0
+    for(j in 3:n) x[j] <- a%*%x[j-1:2] + b*epsilon[j-1] + epsilon[j]
+    lines(x, col=my_col[i])
+  }
+#+end_src
+
+
+* 演習                                                               :waseda:
+:PROPERTIES:
+:QUARTO_ATTR: {background-color="#fef4f4"}
+:END:
+# 早稲田大学
+
+** 問題
+- 以下の問に答えなさい
+  - AR(1)の平均と分散を求めなさい
+  - MA(1)の平均と分散を求めなさい
+
+** 解答例                                                             :answer:
+- 定義に従い帰納的に計算する
+  \begin{align}
+    \mathbb{E}[X_{t}]
+    &=
+      \mathbb{E}[a_{1}X_{t-1}+\epsilon_{t}]\\
+    &=
+      a_{1}\mathbb{E}[X_{t-1}]+\mathbb{E}[\epsilon_{t}]\\
+    &=
+      a_{1}^{t-1}\mathbb{E}[X_{1}]\\
+    \mathrm{Var}(X_{t})
+    &=
+      \mathrm{Var}(a_{1}X_{t-1}+\epsilon_{t})\\
+    &=
+      a_{1}^{2}\mathrm{Var}(X_{t-1})+\mathrm{Var}(\epsilon_{t})\\
+    &=
+      a_{1}^{2(t-1)}\mathrm{Var}(X_{1})
+      +\frac{1-a_{1}^{2(t-1)}}{1-a_{1}^{2}}\cdot\sigma^{2}
+  \end{align}
+
+-----
+
+- 定義に従い帰納的に計算する
+  \begin{align}
+    \mathbb{E}[X_{t}]
+    &=
+      \mathbb{E}[b_{1}\epsilon_{t-1}+\epsilon_{t}]\\
+    &=
+      b_{1}\mathbb{E}[\epsilon_{t-1}]+\mathbb{E}[\epsilon_{t}]\\
+    &=
+      0\\
+    \mathrm{Var}(X_{t})
+    &=
+      \mathrm{Var}(b_{1}\epsilon_{t-1}+\epsilon_{t})\\
+    &=
+      b_{1}^{2}\mathrm{Var}(\epsilon_{t-1})+\mathrm{Var}(\epsilon_{t})\\
+    &=
+      (b_{1}^{2}+1)\cdot\sigma^{2}
+  \end{align}
+
+
+* 実習                                                               :utokyo:
+:PROPERTIES:
+:QUARTO_ATTR: {background-color="#fef4f4"}
+:END:
+# 東京大学
+
+
+* 定常過程と非定常過程
+** 弱定常性
+- 確率過程\(X_{t},\;t=1,\dotsc,T\)が次の性質をもつ 
+  - \(X_{t}\)の平均は時点\(t\)によらない
+    \begin{equation}
+      \mathbb{E}[X_{t}]=\mu
+      \quad
+      \text{(時間の添字を持たない)}
+    \end{equation}
+  - \(X_{t}\)と\(X_{t+h}\)の共分散は時点\(t\)によらず時差\(h\)のみで定まる
+    \begin{equation}
+      \mathrm{Cov}(X_{t},X_{t+h})
+      =\gamma(h)
+      \quad
+      \text{(時間の添字を持たない)}
+    \end{equation}
+  - 特に\(X_{t}\)の分散は時点\(t\)によらない (\(h=0\)の場合)
+    \begin{equation}
+      \mathrm{Var}(X_{t})
+      =\gamma(0),
+      \quad
+      \text{(\(X_{t}\)は二乗可積分であることを仮定)}
+    \end{equation}
+
+** 定常性と非定常性
+- 定常でない確率過程は *非定常* であるという
+- いろいろな確率過程の定常性
+  - 定常 : ホワイトノイズ, MA
+  - 非定常 : トレンドのあるホワイトノイズ, ランダムウォーク
+  - 定常にも非定常にもなりうる : AR, ARMA
+
+** 非定常過程の難しさ
+- 性質を特徴付ける統計量が観測値から得られない
+  - 平均や分散などの基本的な統計量が時間によって変動する
+  - 1つの時系列から記述統計量の推測は一般にできない
+- 擬似相関の問題
+  - 2つの独立なランダムウォークは高い確率で"相関"を持つ
+    - 独立な時系列にも関わらず見掛けの相関が現れることがある
+    - http://tylervigen.com/spurious-correlations
+  - 因果推論などの潜伏変数とは異なる問題
+
+** 非定常過程の取り扱い
+- 定常過程とみなせるように変換して分析を実行
+  - 階差系列 \\
+    ランダムウォークは階差をとればホワイトノイズ(定常過程)となる
+    \begin{equation}
+      X_{t}=X_{t-1}+\epsilon_{t}
+      \quad\Rightarrow\quad
+      Y_{t}=X_{t}-X_{t-1}=\epsilon_{t}
+    \end{equation}
+  - 対数変換 \\
+    対数変換と階差で微小な比率の変動を取り出すことができる
+    \begin{equation}
+      X_{t}=(1+\epsilon_{t})X_{t-1}
+      \quad\Rightarrow\quad
+      Y_{t}=\log(X_{t})-\log(X_{t-1})
+      =\log(1+\epsilon_{t})
+      \simeq\epsilon_{t}
+    \end{equation}
+  - トレンド成分+季節成分+変動成分への分解 \\
+    適当な仮説のもとに取り扱いやすい成分の和に分解する
+
+
+* 自己共分散・自己相関
+** 自己共分散・自己相関
+- 確率過程\(X_{t}\)が *定常過程* の場合
+  - \(X_{t}\) と \(X_{t+h}\) の共分散は時点\(t\)によらずラグ\(h\)のみで定まる \\
+    *自己共分散* (定常過程の性質よりラグは\(h\ge0\)を考えればよい)
+    \begin{equation}
+      \mathrm{Cov}(X_{t},X_{t+h})
+      =\gamma(h)
+    \end{equation}
+  - \(X_{t}\) と \(X_{t+h}\) の相関も\(t\)によらずラグ\(h\)のみで定まる \\
+    *自己相関*
+    \begin{equation}
+      \mathrm{Cov}(X_{t},X_{t+h})/\mathrm{Var}(X_{t})
+      =\gamma(h)/\gamma(0)
+    \end{equation}
+- 異なる時点間での観測データの従属関係を要約する最も基本的な統計量
+
+** 標本自己共分散・標本自己相関
+- 観測データ \(X_1,\dotsc,X_{T}\) からの推定
+  - ラグ\(h\)の自己共分散の推定 : 標本自己共分散
+    \begin{equation}
+      \hat\gamma(h)
+      =
+      \frac{1}{T}\sum_{t=1}^{T-h}(X_{t}-\bar{X})(X_{t+h}-\bar{X})
+    \end{equation}
+    \(\bar{X}=\frac{1}{T}\sum_{t=1}^TX_{t}\) は標本平均
+  - ラグ\(h\)での自己相関の推定 : 標本自己相関
+    \begin{equation}
+      \hat\gamma(h)/\hat\gamma(0)
+      =
+      \frac{\sum_{t=1}^{T-h}(X_{t}-\bar{X})(X_{t+h}-\bar{X})}{\sum_{t=1}^T(X_{t}-\bar{X})^2}
+    \end{equation}
+
+** 数値例
+- 同じモデルに従うパス(系列)の自己相関を比較する
+  - 自己回帰過程 (AR過程)
+  - 移動平均過程 (MA過程)
+  - 自己回帰移動平均過程 (ARMA過程)
+
+*** AR過程の自己相関
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  #' AR(2)モデルの自己相関
+  set.seed(123)
+  a <- c(0.669, 0.263) # ARの係数
+  replicate(K, my_ar(a = a, epsilon = rnorm(Tmax))) |>
+    ts() |>
+    as_tsibble() |>
+    ACF(value) |>
+    autoplot() +
+    facet_wrap(key ~ .) + 
+    labs(title = "AR(2)")
+#+end_src
+
+*** MA過程の自己相関
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  ### MA(2)モデルの自己相関
+  set.seed(123)
+  b <- c(0.438, 0.078) # MAの係数
+  replicate(K, my_ma(b = b, epsilon = rnorm(Tmax))) |>
+    ts() |>
+    as_tsibble() |>
+    ACF(value) |>
+    autoplot() +
+    facet_wrap(key ~ .) + 
+    labs(title = "MA(2)")
+#+end_src
+
+*** ARMA過程の自己相関
+:PROPERTIES:
+:QUARTO_ATTR: {.head-center .fig-tall}
+:END:
+
+#+begin_src R :tangle no
+  #| fig-width: 6
+  ### ARMA(2,1)モデルの自己相関
+  set.seed(123)
+  a <- c(0.8, -0.64) # ARの係数
+  b <- -0.5          # MAの係数
+  replicate(K, my_arma(a = a, b = b, epsilon = rnorm(Tmax))) |>
+    ts() |>
+    as_tsibble() |>
+    ACF(value) |>
+    autoplot() +
+    facet_wrap(key ~ .) + 
+    labs(title = "ARMA(2,1)")
+#+end_src
+
+
+* 演習                                                               :waseda:
+:PROPERTIES:
+:QUARTO_ATTR: {background-color="#fef4f4"}
+:END:
+# 早稲田大学
+
+** 問題
+- 以下の問に答えなさい
+  - 定常なAR(\(p\))過程を考える．
+    \(\mathbb{E}[X_{t}]=0\) であるとき，
+    AR過程の係数と自己共分散の間に成り立つ関係を考えなさい
+
+** 解答例                                                             :answer:
+- ラグ\(h>0\)の自己共分散を考える
+  \begin{align}
+    \gamma(h)
+    &=
+      \mathbb{E}[X_{t}X_{t+h}]\\
+    &=
+      \mathbb{E}[X_{t}(a_{1}X_{t+h-1}+\dotsb+a_{p}X_{t+h-p}+\epsilon_{t+h})]\\
+    &=
+      a_{1}\mathbb{E}[X_{t}X_{t+h-1}]
+      +\dotsb
+      +a_{p}\mathbb{E}[X_{t}X_{t+h-p}]
+      +\mathbb{E}[X_{t}\epsilon_{t+h}]\\
+    &=
+      a_{1}\gamma(h-1)
+      +\dotsb+
+      a_{p}\gamma(h-p)
+  \end{align}
+
+-----
+
+- \(1\le h\le p\) を考えると以下の関係が成り立つ
+  \begin{equation}
+    \begin{pmatrix}
+      \gamma(1)\\
+      \gamma(2)\\
+      \vdots\\
+      \gamma(p)
+    \end{pmatrix}
+    =
+    \begin{pmatrix}
+      \gamma(0)&\gamma(-1)&\dots&\gamma(-p+1)\\
+      \gamma(1)&\gamma(0)&\dots&\gamma(-p+2)\\
+      \vdots&\vdots&\ddots&\vdots\\
+      \gamma(p-1)&\gamma(p-2)&\dots&\gamma(0)
+    \end{pmatrix}
+    \begin{pmatrix}
+      a_{1}\\
+      a_{2}\\
+      \vdots\\
+      a_{p}
+    \end{pmatrix}
+  \end{equation}
+  - *Yule-Walker 方程式* という
+
+-----
+
+- Yule-Walker方程式の性質
+  - 行列は Toeplitz 行列と呼ばれる
+  - \(\gamma(h)=\gamma(-h)\)より行列は対称行列
+  - 共分散の性質から行列は正定値 (非負定値)
+  - 行列が正則ならば AR 過程の係数は一意に決まる
+  - 特殊な形を利用した高速な解法としては
+    Levinson–Durbin アルゴリズムが知られている
+
+
+* 実習                                                               :utokyo:
+:PROPERTIES:
+:QUARTO_ATTR: {background-color="#fef4f4"}
+:END:
+# 東京大学
+
+
+* 次回の内容
+- 第1回 : 時系列の基本モデル
+- *第2回 : モデルの推定と予測*
+
+
+* Footnotes                                                          :ignore:

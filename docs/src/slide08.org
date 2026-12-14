@@ -4,7 +4,7 @@
 #+EMAIL: noboru.murata@gmail.com
 #+DATE: 
 #+STARTUP: hidestars content indent
-# Time-stamp: <2026-11-23 17:16:10 mura>
+# Time-stamp: <2026-12-14 17:02:40 mura>
 :QUARTO:
 #+SETUPFILE: _quarto/org/lecture.org
 # C-c C-x C-v でinlineを切り替え
@@ -94,7 +94,7 @@
 #+begin_src R
   #| fig-width: 6
   bio_data |>
-    select(!ID) |> # IDを除く
+    dplyr::select(!ID) |> # IDを除く
     ggpairs(diag = list(mapping = aes(colour = class)),
             upper = list(continuous = wrap("cor", size = 4)),
             lower = list(mapping = aes(colour = class))) +
@@ -104,7 +104,7 @@
 # #+begin_src R
 #   #| fig-width: 6
 #   bio_data |>
-#     select(!ID) |> # IDを除く
+#     dplyr::select(!ID) |> # IDを除く
 #     ggpairs(diag = list(mapping = aes(colour = class)),
 #             lower = list(mapping = aes(colour = class))) +
 #     theme(strip.text = element_text(size = 9),
@@ -118,7 +118,7 @@
 
 #+begin_src R
   #| fig-width: 6
-  autoplot(bio_data |> select(where(is.numeric)) |> prcomp(), # 主成分分析
+  autoplot(bio_data |> dplyr::select(where(is.numeric)) |> prcomp(), # 主成分分析
            data = bio_data,
            colour = "class") 
 #+end_src
@@ -212,7 +212,7 @@
 #+begin_src R
   #| fig-width: 5.6
     bio_data |>
-      select(!ID) |> # IDを除く
+      dplyr::select(!ID) |> # IDを除く
       ggpairs(upper = list(continuous = wrap("cor", size = 2.5)),
               diag = list(continuous = wrap("densityDiag", alpha = 0.7),
                           mapping = aes(colour = class)),
@@ -231,7 +231,7 @@
 #+begin_src R
   #| fig-width: 6.4
   bio_data |>
-    select(where(is.numeric)) |>
+    dplyr::select(where(is.numeric)) |>
     prcomp() |> # 主成分分析
     autoplot(data = bio_data,
              asp = 1,
@@ -839,6 +839,7 @@
 *** 9,10月のデータの散布図
 :PROPERTIES:
 :QUARTO_ATTR: {.head-center .fig-tall}
+:ID:       7eb4cc4f-fdf8-4467-83de-0f83f794c0bf
 :END:
 
 #+begin_src R
@@ -849,7 +850,7 @@
   tw_data <- read_csv("data/tokyo_weather.csv")
   tw_subset  <- tw_data |> 
     filter(month %in% c(9,10)) |> # 9,10月のデータ
-    select(temp, humid, month) |> # 気温・湿度・月を選択
+    dplyr::select(temp, humid, month) |> # 気温・湿度・月を選択
     mutate(month = as_factor(month)) # 月を因子化
   #' 視覚化
   tw_subset |> # 気温と湿度の散布図を作成
@@ -863,6 +864,7 @@
 *** 線形判別 (2値)
 :PROPERTIES:
 :QUARTO_ATTR: {.head-center .fig-tall}
+:ID:       acd8c618-79aa-4787-b936-4d66c2fd57f3
 :END:
 
 #+begin_src R
@@ -882,6 +884,7 @@
 *** 線形判別 (2値)
 :PROPERTIES:
 :QUARTO_ATTR: {.head-center .fig-tall}
+:ID:       786db479-02a0-42f3-b06e-b1a23480663e
 :END:
 
 #+begin_src R
@@ -910,6 +913,7 @@
 *** 2次判別 (2値)
 :PROPERTIES:
 :QUARTO_ATTR: {.head-center .fig-tall}
+:ID:       18a7c9f8-e98a-4730-9772-47ccb2bb9138
 :END:
 
 #+begin_src R
@@ -934,6 +938,7 @@
 *** Fisherの線形判別 (多値)
 :PROPERTIES:
 :QUARTO_ATTR: {.head-center .fig-tall}
+:ID:       29c23a58-ea82-4dd1-8f8a-5045eb6144fb
 :END:
 
 #+begin_src R
@@ -941,7 +946,7 @@
   #' 多値判別
   tw_subset3  <- tw_data |>
     filter(month %in% c(9,10,11)) |>
-    select(temp, humid, month) |>
+    dplyr::select(temp, humid, month) |>
     mutate(month = as_factor(month))
 
   #' 線形判別関数(3値)を作成
@@ -975,4 +980,4 @@
 - *第2回 : 分析の評価*
 
 
-* Footnotes   
+* Footnotes                                                          :ignore:

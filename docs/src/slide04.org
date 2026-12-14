@@ -7,6 +7,7 @@
 # Time-stamp: <2026-11-09 16:13:27 mura>
 :QUARTO:
 #+SETUPFILE: _quarto/org/lecture.org
+#+SETUPFILE: course.org
 # C-c C-x C-v でinlineを切り替え
 # <m C-i でlatex block (math env用)
 # C-c '
@@ -466,7 +467,7 @@
   - テコ比が大きい : 他のデータでは予測が困難
 
 
-* 演習
+* 演習                                                               :waseda:
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :END:
@@ -530,7 +531,7 @@
 - 正規分布の重要な性質
 - 誤差が正規分布に従うならば最小二乗推定量の分布が評価できる
 
-** 推定量の分布
+** 推定量の分布                                                          :waseda:
 # 早稲田大学
 - *誤差の仮定* : 独立，平均0 分散 \(\sigma^{2}\) の *正規分布*
 - 推定量は以下の多変量正規分布に従う
@@ -544,7 +545,7 @@
      \mathcal{N}(\boldsymbol{\beta},\sigma^{2}(X^{\mathsf{T}}X)^{-1})
    \end{align}
 
-** COMMENT 推定量の分布
+** 推定量の分布                                                          :utokyo:
 # 東京大学
 - *誤差の仮定* : 独立，平均0 分散 \(\sigma^{2}\) の正規分布
 - 推定量は以下の多変量正規分布に従う
@@ -565,7 +566,7 @@
      \mathcal{N}(\boldsymbol{\beta},\sigma^{2}(X^{\mathsf{T}}X)^{-1})
    \end{equation}
 
-** COMMENT 分散の推定
+** 分散の推定                                                           :utokyo:
 # 東京大学
 - 通常 \(\sigma^{2}\) は未知，必要な場合には不偏分散で代用
    \begin{equation}
@@ -577,14 +578,14 @@
 - これらの性質を利用してモデルの評価を行う
 
 
-* COMMENT 実習
+* 実習                                                               :utokyo:
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :END:
 # 東京大学
 
 
-* 演習
+* 演習                                                               :waseda:
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :END:
@@ -595,7 +596,7 @@
    - 平均は \(\boldsymbol{\beta}\) (真の母数)となること
    - 共分散行列は \(\sigma^{2}(X^{\mathsf{T}}X)^{-1}\) となること
 
-** COMMENT 解答例
+** 解答例                                                             :answer:
 - 定義にもとづいて計算する
    \begin{align}
      \mathbb{E}[\boldsymbol{\hat{\beta}}]
@@ -688,14 +689,14 @@
 
 
 
-* COMMENT 実習
+* 実習                                                               :utokyo:
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :END:
 # 東京大学
 
 
-* 演習
+* 演習                                                               :waseda:
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :END:
@@ -713,7 +714,7 @@
    - 回帰のばらつき \(S_{r}\) をハット行列 \(H\) と
       目的変数 \(\boldsymbol{y}\) で表せ
       
-** COMMENT 解答例
+** 解答例                                                             :answer:
 - ハット行列 \(H\) を用いた表現を利用する
    \begin{align}
      \boldsymbol{\hat{\epsilon}}
@@ -856,7 +857,7 @@
 #   - \(p\)値が小さいときは帰無仮説が誤り結論するのが自然
 
 
-* COMMENT 実習
+* 実習                                                               :utokyo:
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :END:
@@ -934,14 +935,14 @@
 #   \end{equation}
 
 
-* COMMENT 実習
+* 実習                                                               :utokyo:
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :END:
 # 東京大学
 
 
-* COMMENT 補足
+* 補足                                                               :utokyo:
 # 東京大学
 ** R : 診断プロット
 :PROPERTIES:
@@ -971,7 +972,7 @@
    #+end_src
 
 
-* 解析の事例
+* 解析の事例                                                            :waseda:
 # 早稲田大学
 ** 気温に影響を与える要因の分析(再掲)
 :PROPERTIES:

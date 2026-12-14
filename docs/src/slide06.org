@@ -7,6 +7,7 @@
 # Time-stamp: <2026-11-10 17:56:14 mura>
 :QUARTO:
 #+SETUPFILE: _quarto/org/lecture.org
+#+SETUPFILE: course.org
 # C-c C-x C-v でinlineを切り替え
 # <m C-i でlatex block (math env用)
 # C-c '
@@ -411,7 +412,7 @@
   - 次元縮約 : 入力をできるだけ少ない変数で表現
 
 
-* COMMENT 実習
+* 実習                                                               :utokyo:
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :END:
@@ -489,7 +490,7 @@
   - 集合 \(\{\boldsymbol{a}\in\mathbb{R}^p:\|\boldsymbol{a}\|=1\}\) はコンパクト(有界閉集合)
 
     
-* 演習
+* 演習                                                               :waseda:
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :END:
@@ -522,7 +523,7 @@
       \boldsymbol{a}^{\mathsf{T}}\boldsymbol{a}=1
     \end{equation}
 
-** COMMENT 解答例
+** 解答例                                                             :answer:
   - 定義どおりに計算する
     \begin{align}
       f(\boldsymbol{a})
@@ -563,7 +564,7 @@
 
 
 * 第1主成分の解
-** COMMENT 行列による表現
+** 行列による表現                                                         :utokyo:
 # 東京大学
 - 中心化したデータ行列
   \begin{equation}
@@ -591,7 +592,7 @@
   \end{equation}
   # - 回帰分析の Gram 行列を参照
 
-** ベクトル \(\boldsymbol{a}\) の解
+** ベクトル \(\boldsymbol{a}\) の解                                      :waseda:
 # 早稲田大学
 - 最適化問題
   \begin{equation}
@@ -611,7 +612,7 @@
     \lambda\boldsymbol{a}
   \end{equation}
 
-** COMMENT ベクトル \(\boldsymbol{a}\) の解
+** ベクトル \(\boldsymbol{a}\) の解                                      :utokyo:
 # 東京大学
 - 最適化問題
   \begin{equation}
@@ -676,7 +677,7 @@
   \end{equation}
 
 
-* COMMENT 実習
+* 実習                                                               :utokyo:
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :END:
@@ -715,7 +716,7 @@
   - 固有値と固有ベクトルによる行列の表現
 
 
-* 演習
+* 演習                                                               :waseda:
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :END:
@@ -750,7 +751,7 @@
       \end{pmatrix}
     \end{equation}
 
-** COMMENT 解答例
+** 解答例                                                             :answer:
 - 固有ベクトルの直交性に注意する
   \begin{align}
     X^{\mathsf{T}}X\boldsymbol{a}_{j}
@@ -806,7 +807,7 @@
   \end{equation}
 
 
-* 演習
+* 演習                                                               :waseda:
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :END:
@@ -835,7 +836,7 @@
       \boldsymbol{a}^{\mathsf{T}}\boldsymbol{a}=1
     \end{equation}
     
-** COMMENT 解答例
+** 解答例                                                             :answer:
 - 定義どおりに計算する
   \begin{equation}
     \tilde{X}
@@ -873,7 +874,7 @@
 
 
 * 第2主成分以降の解
-** COMMENT 行列による表現
+** 行列による表現                                                         :utokyo:
 # 東京大学
 - 中心化したデータ行列
   \begin{equation}
@@ -933,14 +934,14 @@
   に対応する固有ベクトル \(\boldsymbol{a}_k\)
 
 
-* COMMENT 実習
+* 実習                                                               :utokyo:
 :PROPERTIES:
 :QUARTO_ATTR: {background-color="#fef4f4"}
 :END:
 # 東京大学
 
 
-* 解析の事例
+* 解析の事例                                                            :waseda:
 # 早稲田大学
 
 ** データセットについて
@@ -1325,4 +1326,4 @@
 - *第2日 : 分析の評価と視覚化*
 
 
-* Footnotes
+* Footnotes                                                          :ignore:

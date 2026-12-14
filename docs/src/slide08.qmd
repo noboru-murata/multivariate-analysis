@@ -9,7 +9,35 @@ oxq-email: "noboru.murata@gmail.com"
 # 配色は大元の org で  #+QUARTO_PALETTE: jade  (indigo (既定) / jade / lavender / mint / amethyst / garnet / dracula)．pdf と html は callout の色だけ配色に合わせる (callout-palette)．
 #   dracula ではコードも dracula 配色にする (ox-quarto-ext-palette-rules)．
 # talk.yaml との違い: 節扉は見出しをそのまま出す (section-toc なし)，PDF と html も出せる，pointer (q) は肉球．
+# 教室で映す版 (chalkboard とペン，解答あり) は --metadata-file _quarto/yaml/live.yaml で組む (_quarto/mk/live.mk)．この yaml のままなら配付版 (1 本の html)．
 callout-palette: indigo             # pdf と html の callout の色 (lib/callout-colors.lua．#+QUARTO_PALETTE に合わせて書き換わる)
+# 定理の類 (#+begin_theorem :id "thm-…" など) と証明の見出しの語 (ほかの見出しの語は Quarto の既定のまま)
+language:
+  crossref-thm-title: 定理
+  crossref-thm-prefix: 定理
+  crossref-lem-title: 補題
+  crossref-lem-prefix: 補題
+  crossref-cor-title: 系
+  crossref-cor-prefix: 系
+  crossref-prp-title: 命題
+  crossref-prp-prefix: 命題
+  crossref-def-title: 定義
+  crossref-def-prefix: 定義
+  crossref-exm-title: 例
+  crossref-exm-prefix: 例
+  crossref-cnj-title: 予想
+  crossref-cnj-prefix: 予想
+  crossref-exr-title: 演習
+  crossref-exr-prefix: 演習
+  crossref-sol-title: 解
+  crossref-sol-prefix: 解
+  crossref-rem-title: 注意
+  crossref-rem-prefix: 注意
+  crossref-alg-title: アルゴリズム
+  crossref-alg-prefix: アルゴリズム
+  environment-proof-title: 証明      # #+begin_proof (番号なし)
+  environment-remark-title: 注意     # #+begin_remark
+  environment-solution-title: 解     # #+begin_solution
 license: "CC BY-NC"
 csl: _quarto/csl/apa-short.csl      # 文献の書式 (本文は (著者, 年)．一覧は 4 名以上を 2 名 + et al. に．解説文は apa.csl)
 link-citations: true
@@ -30,6 +58,7 @@ format:
     embed-resources: true
     include-in-header:
       - _quarto/lib/mathjax-fix.html
+      - _quarto/lib/math-fit.html       # 箱の幅を超える別行の数式を，その式だけ縮めて収める
       - _quarto/lib/pixel-snap.html     # スライドの位置を整数ピクセルに (Safari のぼやけ対策)
       - _quarto/lib/slide-number-arrows.html  # 頁番号を矢印の箱の中へ (Safari でも矢印の真ん中に)
     center: true
@@ -47,6 +76,7 @@ format:
     papersize: a4                   # 用紙 (Quarto の既定は letter．report / handout も a4)．org から: #+QUARTO_PDF_OPTIONS: papersize:letter
     include-in-header:
       - _quarto/tex/ja-latex.tex          # 和文 (luatexja)・xpatch の回避・mathtools (式の番号)
+      - _quarto/tex/theorem-number.tex    # 定理の類の番号を通し番号に (定理 1．html などと同じ)
       - _quarto/tex/fig-scale.tex
       - _quarto/tex/table-center.tex
       - _quarto/tex/callout-title-gothic.tex
@@ -72,6 +102,7 @@ execute:
   fig-width: 5
 filters:                          # 節扉は見出しをそのまま出す (section-toc は使わない)
   - _quarto/lib/no-hrule.lua
+  - _quarto/lib/fig-text.lua      # #+begin_fig-text: 左に図・右に説明の頁 (スライドだけ)
   - _quarto/lib/iframe.lua
   - _quarto/lib/cite-aside.lua    # 各スライドで引用した文献の書誌を脚注欄に出す (revealjs のみ)
   - _quarto/lib/ack.lua           # 謝辞の頁の人の一覧 (::: people) を写真・名前・所属の組に
@@ -81,6 +112,8 @@ filters:                          # 節扉は見出しをそのまま出す (sec
   - _quarto/lib/pin.lua           # .pin-top / .pin-bottom: absolute の要素をキャンバスの端に固定 (title-qr の後に)
   - _quarto/lib/text-center.lua   # #+begin_center (::: {.text-center}) を html / pdf / typst で中央寄せに
   - _quarto/lib/callout-colors.lua # callout を palette の役割の色に (pdf / html．revealjs は scss)
+  - at: post-quarto                 # スライドで定理の類を callout の箱に (定理 important，定義 note，例 tip，注意 warning．証明は箱なし)
+    path: _quarto/lib/theorem-callout.lua
 slide-notes-default: box          # 発表者ノート (::: notes) を pdf / html でどう出すか: box / margin / hide / plain (lib/slide-notes.lua．org では #+QUARTO_OPTIONS: slide-notes:margin)
 
 ---
@@ -216,7 +249,7 @@ bio_data |>
 ```{r}
 #| fig-width: 5.6
   bio_data |>
-    select(!ID) |> # IDを除く
+    dplyr::select(!ID) |> # IDを除く
     ggpairs(upper = list(continuous = wrap("cor", size = 2.5)),
             diag = list(continuous = wrap("densityDiag", alpha = 0.7),
                         mapping = aes(colour = class)),
@@ -232,7 +265,7 @@ theme(strip.text = element_text(size = 8),
 ```{r}
 #| fig-width: 6.4
 bio_data |>
-  select(where(is.numeric)) |>
+  dplyr::select(where(is.numeric)) |>
   prcomp() |> # 主成分分析
   autoplot(data = bio_data,
            asp = 1,
@@ -680,7 +713,7 @@ library(MASS) # パッケージの読み込み
 tw_data <- read_csv("data/tokyo_weather.csv")
 tw_subset  <- tw_data |> 
   filter(month %in% c(9,10)) |> # 9,10月のデータ
-  select(temp, humid, month) |> # 気温・湿度・月を選択
+  dplyr::select(temp, humid, month) |> # 気温・湿度・月を選択
   mutate(month = as_factor(month)) # 月を因子化
 #' 視覚化
 tw_subset |> # 気温と湿度の散布図を作成
@@ -764,7 +797,7 @@ as_tibble(grid_xy) |>
 #' 多値判別
 tw_subset3  <- tw_data |>
   filter(month %in% c(9,10,11)) |>
-  select(temp, humid, month) |>
+  dplyr::select(temp, humid, month) |>
   mutate(month = as_factor(month))
 
 #' 線形判別関数(3値)を作成
